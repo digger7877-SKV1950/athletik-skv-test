@@ -177,15 +177,52 @@
       border-top: 1px solid #334155;
       backdrop-filter: blur(8px);
     }
+.stage-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 650px;
+  margin: 0 auto;
 
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+
+  aspect-ratio: 16 / 9;
+  max-height: 40vh;
+
+  touch-action: none;
+}
     @media (max-width: 380px) {
       .timer-box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .timer-item:nth-child(5) { grid-column: span 2; }
-      .tabs, .direction-tabs, .source-tabs, .interaction-tabs { grid-template-columns: 1fr; }
+      .tabs, .direction-tabs, .source-tabs, .interaction-tabs { grid-template-columns: 1fr;} 
     }
+    
+    /* Smartphones */
+@media (max-width: 768px) {
+  .stage-wrapper {
+    max-width: 100%;
+    max-height: 35vh;
+  }
+}
 
-    @media (orientation: landscape) and (max-height: 500px) {
-      .stage-wrapper { aspect-ratio: auto; height: min(62vh, 420px); }
+/* Tablets */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .stage-wrapper {
+    max-width: 90%;
+    max-height: 45vh;
+  }
+}
+
+/* Desktop */
+@media (min-width: 1025px) {
+  .stage-wrapper {
+    max-width: 650px;
+    max-height: 500px;
+  }
+ }
+ @media (orientation: landscape) and (max-height: 500px) {
+      .stage-wrapper { aspect-ratio: auto; height: min(62vh, 420px);max-height: none;}
     }
   </style>
 </head>
