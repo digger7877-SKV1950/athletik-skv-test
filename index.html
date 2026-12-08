@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Athletik Test – Sprint, Agility & Dribbling</title>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body { overscroll-behavior: none; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(130px + var(--safe-bottom));
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      background: var(--card);
+      border-bottom: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 { font-size: 0.95rem; margin: 0; line-height: 1.2; }
+
+    .badge {
+      font-size: 0.65rem;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: #334155;
+      color: var(--warn);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.ready { background: rgba(34,197,94,.2); color: var(--accent); }
+    .badge.error { background: rgba(239,68,68,.2); color: var(--danger); }
+
+    .container { width: 100%; max-width: 780px; margin: 0 auto; padding: 10px 10px 0; }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: 1px solid #334155;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 0.9rem; }
+
+    .tabs, .direction-tabs, .source-tabs, .interaction-tabs {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    button {
+      min-height: 48px;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: #334155;
+      color: var(--muted);
+      touch-action: manipulation;
+    }
+    button.active { background: var(--accent); color: #052e16; }
+    button.btn-primary { background: var(--accent); color: #052e16; width: 100%; min-height: 54px; padding: 14px; font-size: 1rem; }
+    button.btn-warn { background: var(--warn); color: #451a03; width: 100%; min-height: 54px; padding: 14px; font-size: 1rem; }
+    button.btn-danger { background: var(--danger); color: #fff; min-height: 54px; }
+    button.btn-info { background: var(--info); color: #082f49; width: 100%; min-height: 48px; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+
+    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .row:last-child { margin-bottom: 0; }
+
+    label { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+
+    input, select, textarea {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 16px;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      touch-action: none;
+    }
+    video, canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: contain;
+    }
+    canvas { z-index: 10; cursor: crosshair; touch-action: none; }
+
+    .status-log {
+      font-size: 0.75rem;
+      color: var(--info);
+      background: #0f172a;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-top: 8px;
+      border: 1px solid #334155;
+      word-break: break-word;
+    }
+
+    .timer-box {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      text-align: center;
+      margin: 10px 0;
+    }
+    .timer-item { background: #0f172a; padding: 7px 2px; border-radius: 10px; border: 1px solid #334155; }
+    .timer-label { font-size: 0.5rem; color: var(--muted); text-transform: uppercase; line-height: 1.1; }
+    .timer-value { font-size: 0.9rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); margin-top: 2px; }
+    .timer-value.main { font-size: 1.1rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid #334155; }
+    th { color: var(--muted); font-size: 0.65rem; }
+
+    .small { font-size: 0.72rem; color: var(--muted); }
+    .hidden { display: none !important; }
+
+    .mobile-actions {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 30;
+      padding: 10px 12px calc(10px + var(--safe-bottom));
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid #334155;
+      backdrop-filter: blur(8px);
+    }
+
+    @media (max-width: 380px) {
+      .timer-box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .timer-item:nth-child(5) { grid-column: span 2; }
+      .tabs, .direction-tabs, .source-tabs, .interaction-tabs { grid-template-columns: 1fr; }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .stage-wrapper { aspect-ratio: auto; height: min(62vh, 420px); }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>⏱️ Athletik Test</h1>
+    <span id="statusBadge" class="badge">Startet…</span>
+  </header>
+
+  <div class="container">
+
+    <div class="card">
+      <h2>Test auswählen</h2>
+
+      <div class="tabs" id="modeTabs">
+        <button class="active" data-mode="sprint20">20 m Sprint</button>
+        <button data-mode="sprint30">30 m Sprint</button>
+        <button data-mode="agilityT">Agility T-Test</button>
+        <button data-mode="dribblingSlalom">Dribbling Slalom</button>
+      </div>
+
+      <div class="direction-tabs" id="directionTabs">
+        <button class="active" data-direction="right">Links → Rechts</button>
+        <button data-direction="left">Rechts → Links</button>
+      </div>
+
+      <div class="source-tabs" id="sourceTabs">
+        <button class="active" data-source="camera">📷 Live-Kamera</button>
+        <button data-source="upload">🎞️ Video-Upload</button>
+      </div>
+    </div>
+
+    <div id="uploadControls" class="card hidden">
+      <h2>Video-Upload</h2>
+
+      <div class="row">
+        <input type="file" id="videoFile" accept="video/*" />
+      </div>
+
+      <div class="row">
+        <label for="fpsSelect">Reale Aufnahme-FPS:</label>
+        <select id="fpsSelect">
+          <option value="30">30 FPS</option>
+          <option value="60">60 FPS</option>
+          <option value="120">120 FPS</option>
+          <option value="240">240 FPS</option>
+        </select>
+      </div>
+
+      <p class="small">
+        Bei Zeitlupe muss die reale Aufnahme-FPS korrekt sein. Teste den Upload zuerst mit einem normalen Video und einer bekannten Strecke.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Spieler & Bedingungen</h2>
+
+      <div class="row">
+        <input type="text" id="playerName" placeholder="Spielername, z. B. Max M." />
+      </div>
+
+      <div class="row">
+        <select id="surface">
+          <option value="Rasen">Rasen</option>
+          <option value="Kunststoff">Kunststoff</option>
+          <option value="Halle">Halle</option>
+        </select>
+
+        <select id="weather">
+          <option value="Trocken">Trocken</option>
+          <option value="Feucht">Feucht</option>
+          <option value="Nass">Nass</option>
+          <option value="Halle">Halle</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <input type="text" id="shoes" placeholder="Schuhe, z. B. Nocken / Hallenschuh" />
+      </div>
+
+      <div class="row">
+        <textarea id="note" placeholder="Bemerkung, z. B. Kegel berührt, Ball verloren, Technikfehler"></textarea>
+      </div>
+
+      <div class="row hidden" id="ballControlRow">
+        <label style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="ballControl" style="width:auto; min-height:auto;" />
+          Ball wurde korrekt durch den Slalom bis zur Ziellinie geführt
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Kamera / Video</h2>
+
+      <div class="interaction-tabs hidden" id="interactionTabs">
+        <button class="active" data-interaction="ball">⚽ Ball wählen</button>
+        <button data-interaction="lines">↔️ Linien verschieben</button>
+      </div>
+
+      <div class="stage-wrapper" id="stage">
+        <video id="video" playsinline webkit-playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+      </div>
+
+      <div class="status-log" id="statusLog">Status: Initialisiere System…</div>
+
+      <div class="timer-box">
+        <div class="timer-item" id="split5Box">
+          <div class="timer-label">0–5 m</div>
+          <div class="timer-value" id="split5Display">--.--</div>
+        </div>
+
+        <div class="timer-item" id="split10Box">
+          <div class="timer-label">0–10 m</div>
+          <div class="timer-value" id="split10Display">--.--</div>
+        </div>
+
+        <div class="timer-item" id="split20Box">
+          <div class="timer-label">0–20 m</div>
+          <div class="timer-value" id="split20Display">--.--</div>
+        </div>
+
+        <div class="timer-item">
+          <div class="timer-label">Gesamt</div>
+          <div class="timer-value main" id="totalDisplay">--.--</div>
+        </div>
+
+        <div class="timer-item">
+          <div class="timer-label">Bestzeit</div>
+          <div class="timer-value" id="bestDisplay">--.--</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="armBtn" class="btn-primary" disabled>KI wird geladen…</button>
+        <button id="resetBtn" class="btn-danger" style="width:auto; padding:14px 16px;">Reset</button>
+      </div>
+
+      <button id="saveBtn" class="btn-warn hidden" style="margin-top:8px;">💾 Versuch speichern</button>
+
+      <div id="correctionBox" class="hidden" style="margin-top:10px;">
+        <div class="row">
+          <label for="manualTime">Manuelle Korrektur:</label>
+          <input type="number" id="manualTime" step="0.01" min="0" placeholder="z. B. 4.72" />
+        </div>
+
+        <button id="applyCorrectionBtn" class="btn-info">✅ Korrigierte Zeit übernehmen</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🏆 Bestenliste</h2>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong id="listTitle">20 m Sprint</strong>
+        <button id="clearStorageBtn" style="min-height:36px; padding:6px 10px; font-size:0.72rem;">Leeren</button>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Spieler</th>
+            <th id="thSplit">0–10 m</th>
+            <th>Bestzeit</th>
+            <th>Bedingungen</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>📤 Daten an PC</h2>
+      <button id="exportBtn" class="btn-primary">📤 Ergebnisse als CSV exportieren / teilen</button>
+    </div>
+
+  </div>
+
+  <div class="mobile-actions">
+    <div class="row">
+      <button id="mobileArmBtn" class="btn-primary" disabled>KI wird geladen…</button>
+      <button id="mobileResetBtn" class="btn-danger" style="width:auto; padding:14px 16px;">Reset</button>
+    </div>
+
+    <button id="mobileSaveBtn" class="btn-warn hidden">💾 Versuch speichern</button>
+  </div>
+
+  <script type="module">
+    import {
+      PoseLandmarker,
+      FilesetResolver
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs";
+
+    const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm";
+    const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+    const STORAGE_KEY = "dfb_speed_results";
+
+    const $ = id => document.getElementById(id);
+
+    const statusLog = $("statusLog");
+    const statusBadge = $("statusBadge");
+    const video = $("video");
+    const canvas = $("overlay");
+    const ctx = canvas.getContext("2d");
+
+    const PROCESS_WIDTH = 320;
+    const PROCESS_HEIGHT = 180;
+
+    const processingCanvas = document.createElement("canvas");
+    processingCanvas.width = PROCESS_WIDTH;
+    processingCanvas.height = PROCESS_HEIGHT;
+    const processingCtx = processingCanvas.getContext("2d", { willReadFrequently: true });
+
+    const armBtn = $("armBtn");
+    const mobileArmBtn = $("mobileArmBtn");
+    const resetBtn = $("resetBtn");
+    const mobileResetBtn = $("mobileResetBtn");
+    const saveBtn = $("saveBtn");
+    const mobileSaveBtn = $("mobileSaveBtn");
+    const exportBtn = $("exportBtn");
+    const clearStorageBtn = $("clearStorageBtn");
+
+    const split5Display = $("split5Display");
+    const split10Display = $("split10Display");
+    const split20Display = $("split20Display");
+    const totalDisplay = $("totalDisplay");
+    const bestDisplay = $("bestDisplay");
+
+    const split5Box = $("split5Box");
+    const split10Box = $("split10Box");
+    const split20Box = $("split20Box");
+
+    const uploadControls = $("uploadControls");
+    const videoFile = $("videoFile");
+    const fpsSelect = $("fpsSelect");
+
+    const playerNameInput = $("playerName");
+    const surfaceSelect = $("surface");
+    const weatherSelect = $("weather");
+    const shoesInput = $("shoes");
+    const noteInput = $("note");
+
+    const ballControlRow = $("ballControlRow");
+    const ballControlInput = $("ballControl");
+    const interactionTabs = $("interactionTabs");
+
+    const correctionBox = $("correctionBox");
+    const manualTimeInput = $("manualTime");
+    const applyCorrectionBtn = $("applyCorrectionBtn");
+
+    const resultsBody = $("resultsBody");
+    const listTitle = $("listTitle");
+    const thSplit = $("thSplit");
+
+    const MAX_ANALYSIS_FPS = 30;
+    const BALL_LOST_FRAMES = 4;
+    const ROI_PADDING = 45;
+    const MIN_BALL_PIXELS = 20;
+    const CONFIRM_FRAMES = 2;
+
+    const maskBuffer = new Uint8Array(PROCESS_WIDTH * PROCESS_HEIGHT);
+    const visitedBuffer = new Uint8Array(PROCESS_WIDTH * PROCESS_HEIGHT);
+
+    let poseLandmarker = null;
+
+    let currentMode = "sprint20";
+    let currentDirection = "right";
+    let currentSource = "camera";
+    let interactionMode = "ball";
+
+    let stream = null;
+    let objectUrl = null;
+
+    let lastVideoTime = -1;
+    let frameTimestamp = 0;
+    let lastPoseTimestamp = 0;
+    let lastFrameMediaTime = null;
+    let measuredFps = 0;
+    let analysisLastTime = 0;
+
+    let testState = "IDLE";
+    let startTime = null;
+    let splitTimes = { split5: null, split10: null, split20: null };
+    let finalTime = null;
+
+    let pastInfo = {};
+    let behindSeen = false;
+    let agilityAway = false;
+
+    let currentAnkleX = null;
+    let currentAnkleY = null;
+
+    let ballColor = null;
+    let ballDetected = false;
+    let ballX = null;
+    let ballY = null;
+    let ballLostFrames = 0;
+    let searchFullFrame = true;
+
+    const TEST_MODES = {
+      sprint20: {
+        label: "20 m Sprint",
+        tracker: "pose",
+        lines: [
+          { id: "start", label: "START", x: 0.12, color: "#22c55e" },
+          { id: "split10", label: "10 m", x: 0.45, color: "#38bdf8" },
+          { id: "finish", label: "20 m ZIEL", x: 0.88, color: "#ef4444" }
+        ]
+      },
+      sprint30: {
+        label: "30 m Sprint",
+        tracker: "pose",
+        lines: [
+          { id: "start", label: "START", x: 0.08, color: "#22c55e" },
+          { id: "split5", label: "5 m", x: 0.24, color: "#a78bfa" },
+          { id: "split10", label: "10 m", x: 0.38, color: "#38bdf8" },
+          { id: "split20", label: "20 m", x: 0.65, color: "#facc15" },
+          { id: "finish", label: "30 m ZIEL", x: 0.92, color: "#ef4444" }
+        ]
+      },
+      agilityT: {
+        label: "Agility T-Test",
+        tracker: "pose",
+        lines: [
+          { id: "startFinish", label: "START / ZIEL", x: 0.5, color: "#22c55e" }
+        ]
+      },
+      dribblingSlalom: {
+        label: "Dribbling Slalom",
+        tracker: "ball",
+        lines: [
+          { id: "start", label: "START", x: 0.12, color: "#22c55e" },
+          { id: "finish", label: "ZIEL", x: 0.88, color: "#ef4444" }
+        ]
+      }
+    };
+
+    let draggingLine = null;
+
+    /* ---------- Hilfsfunktionen ---------- */
+
+    function logStatus(message, isError = false) {
+      statusLog.textContent = "Status: " + message;
+      statusLog.style.color = isError ? "#ef4444" : "#38bdf8";
+    }
+
+    function setStatusBadge(text, type = "") {
+      statusBadge.textContent = text;
+      statusBadge.className = "badge " + type;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[char]));
+    }
+
+    function csvCell(value) {
+      const text = String(value ?? "");
+      return '"' + text.replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
+    }
+
+    function createId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    }
+
+    function getLine(id) {
+      return TEST_MODES[currentMode].lines.find(line => line.id === id);
+    }
+
+    function getPlayerName() {
+      return playerNameInput.value.trim() || "Unbekannt";
+    }
+
+    function resizeCanvas() {
+      if (!video.videoWidth || !video.videoHeight) return;
+      if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+    }
+
+    /* ---------- Speicher ---------- */
+
+    function getStoredResults() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function getNextAttemptNumber() {
+      const player = getPlayerName();
+      return getStoredResults().filter(item => item.mode === currentMode && item.name === player).length + 1;
+    }
+
+    function updateBestDisplay() {
+      const player = getPlayerName();
+      const times = getStoredResults()
+        .filter(item => item.mode === currentMode && item.name === player)
+        .map(item => item.time);
+
+      bestDisplay.textContent = times.length ? Math.min(...times).toFixed(2) : "--.--";
+    }
+
+    /* ---------- Zeit ---------- */
+
+    function getFpsRatio() {
+      if (currentSource !== "upload" || !measuredFps) return 1;
+      const recordingFps = Number(fpsSelect.value);
+      return measuredFps / recordingFps;
+    }
+
+    function getCurrentVideoTime() {
+      return (frameTimestamp / 1000) * getFpsRatio();
+    }
+
+    function roundToCommonFps(value) {
+      const common = [24, 25, 30, 48, 50, 60, 120, 240];
+      return common.reduce((best, item) => Math.abs(item - value) < Math.abs(best - value) ? item : best, common[0]);
+    }
+
+    /* ---------- Anzeige ---------- */
+
+    function updateDisplays(liveElapsed = null) {
+      split5Display.textContent = splitTimes.split5 !== null ? splitTimes.split5.toFixed(2) : "--.--";
+      split10Display.textContent = splitTimes.split10 !== null ? splitTimes.split10.toFixed(2) : "--.--";
+      split20Display.textContent = splitTimes.split20 !== null ? splitTimes.split20.toFixed(2) : "--.--";
+
+      if (finalTime !== null) {
+        totalDisplay.textContent = finalTime.toFixed(2);
+      } else if (liveElapsed !== null) {
+        totalDisplay.textContent = liveElapsed.toFixed(2);
+      } else {
+        totalDisplay.textContent = "--.--";
+      }
+    }
+
+    function refreshArmButtons() {
+      const isPoseMode = TEST_MODES[currentMode].tracker === "pose";
+      let text = "Messung starten";
+      let disabled = false;
+
+      if (isPoseMode && !poseLandmarker) {
+        text = "KI wird geladen…";
+        disabled = true;
+      } else if (testState === "ARMED") {
+        text = "Warte auf Start…";
+        disabled = true;
+      } else if (testState === "RUNNING") {
+        text = "Messung läuft…";
+        disabled = true;
+      } else if (testState === "FINISHED") {
+        text = "Ergebnis prüfen";
+        disabled = true;
+      } else if (!isPoseMode && !ballColor) {
+        text = "Zuerst Ball antippen";
+      }
+
+      armBtn.textContent = text;
+      mobileArmBtn.textContent = text;
+      armBtn.disabled = disabled;
+      mobileArmBtn.disabled = disabled;
+    }
+
+    function showSaveButtons() {
+      saveBtn.classList.remove("hidden");
+      mobileSaveBtn.classList.remove("hidden");
+      correctionBox.classList.remove("hidden");
+    }
+
+    function hideSaveButtons() {
+      saveBtn.classList.add("hidden");
+      mobileSaveBtn.classList.add("hidden");
+      correctionBox.classList.add("hidden");
+    }
+
+    function applyModeUI() {
+      listTitle.textContent = TEST_MODES[currentMode].label;
+
+      const isSprint30 = currentMode === "sprint30";
+      const isSprint = currentMode === "sprint20" || isSprint30;
+      const isDribbling = currentMode === "dribblingSlalom";
+
+      split5Box.style.display = isSprint30 ? "" : "none";
+      split10Box.style.display = isSprint ? "" : "none";
+      split20Box.style.display = isSprint30 ? "" : "none";
+      thSplit.style.display = isSprint ? "" : "none";
+
+      ballControlRow.classList.toggle("hidden", !isDribbling);
+      interactionTabs.classList.toggle("hidden", !isDribbling);
+      ballControlInput.checked = false;
+    }
+
+    /* ---------- Zeichnen ---------- */
+
+    function drawLines() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      TEST_MODES[currentMode].lines.forEach(line => {
+        const x = line.x * canvas.width;
+
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.lineWidth = Math.max(3, canvas.width / 320);
+        ctx.strokeStyle = line.color;
+        ctx.stroke();
+
+        ctx.fillStyle = line.color;
+        ctx.font = `bold ${Math.max(16, canvas.width / 45)}px sans-serif`;
+        ctx.fillText(line.label, x + 8, Math.max(28, canvas.width / 40));
+      });
+
+      const radius = Math.max(9, canvas.width / 120);
+
+      if (currentMode === "dribblingSlalom") {
+        if (ballDetected && ballX !== null) {
+          ctx.beginPath();
+          ctx.arc(ballX * canvas.width, ballY * canvas.height, radius + 4, 0, Math.PI * 2);
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+
+        if (testState === "RUNNING" && !ballDetected) {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.75)";
+          ctx.fillRect(0, 0, canvas.width, 48);
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 22px sans-serif";
+          ctx.fillText("Ball nicht erkannt", 20, 32);
+        }
+      } else if (currentAnkleX !== null && currentAnkleY !== null) {
+        ctx.beginPath();
+        ctx.arc(currentAnkleX * canvas.width, currentAnkleY * canvas.height, radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#facc15";
+        ctx.fill();
+      }
+
+      if (testState === "ARMED") {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.fillRect(0, canvas.height - 60, canvas.width, 60);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 22px sans-serif";
+        ctx.fillText(
+          behindSeen
+            ? (currentDirection === "right" ? "Bereit: Links → Rechts" : "Bereit: Rechts → Links")
+            : "Bitte hinter die Startlinie stellen",
+          20,
+          canvas.height - 22
+        );
+      }
+    }
+
+    /* ---------- Linienlogik ---------- */
+
+    function isPast(position, lineX) {
+      return currentDirection === "right" ? position >= lineX : position <= lineX;
+    }
+
+    function confirmPast(key, past, time) {
+      if (!pastInfo[key]) pastInfo[key] = { count: 0, time };
+
+      const info = pastInfo[key];
+
+      if (past) {
+        if (info.count === 0) info.time = time;
+        info.count++;
+        if (info.count === CONFIRM_FRAMES) return info.time;
+      } else {
+        info.count = 0;
+      }
+
+      return null;
+    }
+
+    function finishMeasurement(message) {
+      testState = "FINISHED";
+      refreshArmButtons();
+      updateDisplays();
+      showSaveButtons();
+      logStatus(message);
+    }
+
+    function handleLineCrossings(position) {
+      const time = getCurrentVideoTime();
+
+      if (currentMode === "agilityT") {
+        handleAgility(position, time);
+      } else {
+        handleSprintOrBall(position, time);
+      }
+    }
+
+    function handleSprintOrBall(position, time) {
+      const startLine = getLine("start");
+      const finishLine = getLine("finish");
+      if (!startLine || !finishLine) return;
+
+      if (testState === "ARMED") {
+        const past = isPast(position, startLine.x);
+
+        if (!past) behindSeen = true;
+        if (!behindSeen) return;
+
+        const crossTime = confirmPast("start", past, time);
+
+        if (crossTime !== null) {
+          testState = "RUNNING";
+          startTime = crossTime;
+          splitTimes = { split5: null, split10: null, split20: null };
+          finalTime = null;
+          pastInfo = {};
+          refreshArmButtons();
+          updateDisplays(0);
+          logStatus("Start erkannt. Messung läuft.");
+        }
+        return;
+      }
+
+      if (testState !== "RUNNING") return;
+
+      ["split5", "split10", "split20"].forEach(id => {
+        const line = getLine(id);
+        if (!line || splitTimes[id] !== null) return;
+
+        const crossTime = confirmPast(id, isPast(position, line.x), time);
+        if (crossTime !== null) splitTimes[id] = crossTime - startTime;
+      });
+
+      const crossTime = confirmPast("finish", isPast(position, finishLine.x), time);
+
+      if (crossTime !== null) {
+        finalTime = crossTime - startTime;
+        finishMeasurement("Ziel erkannt. Ergebnis prüfen und speichern.");
+      } else {
+        updateDisplays(time - startTime);
+      }
+    }
+
+    function handleAgility(position, time) {
+      const line = getLine("startFinish");
+      if (!line) return;
+
+      const sign = currentDirection === "right" ? 1 : -1;
+
+      if (testState === "ARMED") {
+        const past = isPast(position, line.x);
+
+        if (!past) behindSeen = true;
+        if (!behindSeen) return;
+
+        const crossTime = confirmPast("start", past, time);
+
+        if (crossTime !== null) {
+          testState = "RUNNING";
+          startTime = crossTime;
+          finalTime = null;
+          agilityAway = false;
+          pastInfo = {};
+          refreshArmButtons();
+          updateDisplays(0);
+          logStatus("Start erkannt. T-Test läuft.");
+        }
+        return;
+      }
+
+      if (testState !== "RUNNING") return;
+
+      const elapsed = time - startTime;
+
+      if (isPast(position, line.x + sign * 0.08)) agilityAway = true;
+
+      if (agilityAway && elapsed > 2) {
+        const crossTime = confirmPast("return", !isPast(position, line.x), time);
+
+        if (crossTime !== null) {
+          finalTime = crossTime - startTime;
+          finishMeasurement("Ziel erkannt. T-Test abgeschlossen.");
+          return;
+        }
+      }
+
+      updateDisplays(elapsed);
+    }
+
+    /* ---------- Pose ---------- */
+
+    function getLeadingAnkle(landmarks) {
+      const left = landmarks[27];
+      const right = landmarks[28];
+      if (!left || !right) return null;
+
+      if (currentDirection === "right") return left.x > right.x ? left : right;
+      return left.x < right.x ? left : right;
+    }
+
+    function processPose(result) {
+      const landmarks = result?.landmarks?.[0];
+
+      if (!landmarks) {
+        currentAnkleX = null;
+        currentAnkleY = null;
+        return;
+      }
+
+      const ankle = getLeadingAnkle(landmarks);
+      if (!ankle) return;
+
+      currentAnkleX = ankle.x;
+      currentAnkleY = ankle.y;
+
+      handleLineCrossings(currentAnkleX);
+    }
+
+    /* ---------- Ballverfolgung ---------- */
+
+    function rgbToHsv(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const delta = max - min;
+
+      let h = 0;
+
+      if (delta !== 0) {
+        if (max === r) h = ((g - b) / delta) % 6;
+        else if (max === g) h = (b - r) / delta + 2;
+        else h = (r - g) / delta + 4;
+
+        h *= 60;
+        if (h < 0) h += 360;
+      }
+
+      return {
+        h,
+        s: (max === 0 ? 0 : delta / max) * 255,
+        v: max * 255
+      };
+    }
+
+    function isBallPixel(r, g, b) {
+      const hsv = rgbToHsv(r, g, b);
+      const diff = Math.abs(hsv.h - ballColor.h);
+      const hueDiff = Math.min(diff, 360 - diff);
+
+      return (
+        hueDiff <= ballColor.hueTolerance &&
+        hsv.s >= ballColor.saturationMin &&
+        hsv.v >= ballColor.brightnessMin
+      );
+    }
+
+    function getSearchArea() {
+      if (searchFullFrame || ballX === null || ballY === null) {
+        return { x: 0, y: 0, width: PROCESS_WIDTH, height: PROCESS_HEIGHT };
+      }
+
+      const centerX = Math.round(ballX * PROCESS_WIDTH);
+      const centerY = Math.round(ballY * PROCESS_HEIGHT);
+
+      const x = Math.max(0, centerX - ROI_PADDING);
+      const y = Math.max(0, centerY - ROI_PADDING);
+
+      return {
+        x,
+        y,
+        width: Math.min(PROCESS_WIDTH - x, ROI_PADDING * 2 + 1),
+        height: Math.min(PROCESS_HEIGHT - y, ROI_PADDING * 2 + 1)
+      };
+    }
+
+    function analyzeComponent(startIndex) {
+      const queue = [startIndex];
+      visitedBuffer[startIndex] = 1;
+
+      let size = 0;
+      let sumX = 0;
+      let sumY = 0;
+
+      const tryPush = neighbor => {
+        if (maskBuffer[neighbor] && !visitedBuffer[neighbor]) {
+          visitedBuffer[neighbor] = 1;
+          queue.push(neighbor);
+        }
+      };
+
+      while (queue.length > 0) {
+        const current = queue.pop();
+        const cx = current % PROCESS_WIDTH;
+        const cy = (current - cx) / PROCESS_WIDTH;
+
+        size++;
+        sumX += cx;
+        sumY += cy;
+
+        if (cx > 0) tryPush(current - 1);
+        if (cx < PROCESS_WIDTH - 1) tryPush(current + 1);
+        if (cy > 0) tryPush(current - PROCESS_WIDTH);
+        if (cy < PROCESS_HEIGHT - 1) tryPush(current + PROCESS_WIDTH);
+      }
+
+      return { size, x: sumX / size, y: sumY / size };
+    }
+
+    function handleBallLoss() {
+      ballDetected = false;
+      ballLostFrames++;
+
+      if (ballLostFrames >= BALL_LOST_FRAMES) {
+        searchFullFrame = true;
+      }
+    }
+
+    function findBall() {
+      if (video.readyState < 2 || !ballColor) {
+        ballDetected = false;
+        return;
+      }
+
+      processingCtx.drawImage(video, 0, 0, PROCESS_WIDTH, PROCESS_HEIGHT);
+
+      const data = processingCtx.getImageData(0, 0, PROCESS_WIDTH, PROCESS_HEIGHT).data;
+
+      maskBuffer.fill(0);
+      visitedBuffer.fill(0);
+
+      const roi = getSearchArea();
+      let matchCount = 0;
+
+      for (let y = roi.y; y < roi.y + roi.height; y++) {
+        for (let x = roi.x; x < roi.x + roi.width; x++) {
+          const pixel = y * PROCESS_WIDTH + x;
+          const i = pixel * 4;
+
+          if (isBallPixel(data[i], data[i + 1], data[i + 2])) {
+            maskBuffer[pixel] = 1;
+            matchCount++;
+          }
+        }
+      }
+
+      if (matchCount < MIN_BALL_PIXELS) {
+        handleBallLoss();
+        return;
+      }
+
+      let best = null;
+
+      for (let y = roi.y; y < roi.y + roi.height; y++) {
+        for (let x = roi.x; x < roi.x + roi.width; x++) {
+          const index = y * PROCESS_WIDTH + x;
+          if (!maskBuffer[index] || visitedBuffer[index]) continue;
+
+          const component = analyzeComponent(index);
+
+          if (component.size >= MIN_BALL_PIXELS && (!best || component.size > best.size)) {
+            best = component;
+          }
+        }
+      }
+
+      if (!best) {
+        handleBallLoss();
+        return;
+      }
+
+      ballDetected = true;
+      ballLostFrames = 0;
+      searchFullFrame = false;
+      ballX = best.x / PROCESS_WIDTH;
+      ballY = best.y / PROCESS_HEIGHT;
+    }
+
+    function processBall() {
+      findBall();
+      if (ballDetected) handleLineCrossings(ballX);
+    }
+
+    /* ---------- KI & Kamera ---------- */
+
+    async function createPose(vision, delegate) {
+      return PoseLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: MODEL_URL, delegate },
+        runningMode: "VIDEO",
+        numPoses: 1,
+        minPoseDetectionConfidence: 0.5,
+        minPosePresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5
+      });
+    }
+
+    async function initAI() {
+      try {
+        logStatus("Lade MediaPipe Vision…");
+        const vision = await FilesetResolver.forVisionTasks(WASM_URL);
+
+        logStatus("Lade Pose-Modell…");
+
+        try {
+          poseLandmarker = await createPose(vision, "GPU");
+        } catch (gpuError) {
+          console.warn("GPU nicht verfügbar, wechsle zu CPU", gpuError);
+          poseLandmarker = await createPose(vision, "CPU");
+        }
+
+        setStatusBadge("KI bereit", "ready");
+        refreshArmButtons();
+        logStatus("System bereit. Linien an reale Markierungen anpassen.");
+      } catch (error) {
+        console.error(error);
+        setStatusBadge("KI-Fehler", "error");
+        logStatus("Fehler beim Laden: " + error.message, true);
+      }
+    }
+
+    async function startCamera() {
+      stopCamera();
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setStatusBadge("Keine Kamera", "error");
+        logStatus("Dieser Browser unterstützt keinen Kamerazugriff (HTTPS nötig).", true);
+        return;
+      }
+
+      try {
+        const lowPower = window.innerWidth < 500 || (navigator.hardwareConcurrency || 4) <= 4;
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "environment",
+            width: { ideal: lowPower ? 1280 : 1920 },
+            height: { ideal: lowPower ? 720 : 1080 },
+            frameRate: { ideal: 60 }
+          },
+          audio: false
+        });
+
+        video.removeAttribute("src");
+        video.srcObject = stream;
+        await video.play();
+
+        resizeCanvas();
+        setStatusBadge("Kamera aktiv", "ready");
+        logStatus("Kamera aktiv.");
+      } catch (error) {
+        setStatusBadge("Kamera-Fehler", "error");
+        logStatus("Kamera-Fehler: " + error.message, true);
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+    }
+
+    function loadUploadedVideo(file) {
+      stopCamera();
+
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+
+      video.srcObject = null;
+      video.src = objectUrl;
+      video.loop = false;
+      video.muted = true;
+
+      video.onloadedmetadata = () => {
+        resizeCanvas();
+        measuredFps = 0;
+        lastFrameMediaTime = null;
+
+        video.play()
+          .then(() => logStatus("Video geladen. Wähle die reale Aufnahme-FPS."))
+          .catch(() => logStatus("Tippe auf das Video, um die Wiedergabe zu starten.", true));
+      };
+    }
+
+    /* ---------- Frame-Schleife ---------- */
+
+    function processFrame(now, metadata) {
+      resizeCanvas();
+
+      if (currentSource === "upload" && metadata?.mediaTime !== undefined) {
+        const mediaTimeMs = metadata.mediaTime * 1000;
+
+        if (lastFrameMediaTime !== null) {
+          const delta = mediaTimeMs - lastFrameMediaTime;
+          if (delta > 0 && delta < 200) {
+            measuredFps = roundToCommonFps(1000 / delta);
+          }
+        }
+
+        lastFrameMediaTime = mediaTimeMs;
+        frameTimestamp = mediaTimeMs;
+      } else {
+        frameTimestamp = now ?? performance.now();
+      }
+
+      if (video.currentTime === lastVideoTime) {
+        drawLines();
+        return;
+      }
+      lastVideoTime = video.currentTime;
+
+      if (frameTimestamp - analysisLastTime < 1000 / MAX_ANALYSIS_FPS) {
+        drawLines();
+        return;
+      }
+      analysisLastTime = frameTimestamp;
+
+      try {
+        if (TEST_MODES[currentMode].tracker === "pose") {
+          if (poseLandmarker) {
+            lastPoseTimestamp = Math.max(frameTimestamp, lastPoseTimestamp + 1);
+            processPose(poseLandmarker.detectForVideo(video, lastPoseTimestamp));
+          }
+        } else if (ballColor) {
+          processBall();
+        }
+      } catch (error) {
+        console.error(error);
+      }
+
+      drawLines();
+    }
+
+    function startFrameLoop() {
+      if (typeof video.requestVideoFrameCallback === "function") {
+        const loop = (now, metadata) => {
+          processFrame(now, metadata);
+          video.requestVideoFrameCallback(loop);
+        };
+        video.requestVideoFrameCallback(loop);
+      } else {
+        const loop = now => {
+          processFrame(now, null);
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }
+    }
+
+    /* ---------- Messung steuern ---------- */
+
+    function resetMeasurement(silent = false) {
+      testState = "IDLE";
+      startTime = null;
+      splitTimes = { split5: null, split10: null, split20: null };
+      finalTime = null;
+
+      pastInfo = {};
+      behindSeen = false;
+      agilityAway = false;
+
+      currentAnkleX = null;
+      currentAnkleY = null;
+      ballLostFrames = 0;
+      searchFullFrame = true;
+      analysisLastTime = 0;
+
+      manualTimeInput.value = "";
+      hideSaveButtons();
+
+      refreshArmButtons();
+      updateDisplays();
+      updateBestDisplay();
+
+      if (!silent) logStatus("Zurückgesetzt. Bereit für neuen Versuch.");
+    }
+
+    function startMeasurement() {
+      if (TEST_MODES[currentMode].tracker === "ball" && !ballColor) {
+        logStatus("Zuerst „Ball wählen“ aktivieren und auf den Ball tippen.", true);
+        return;
+      }
+
+      if (testState !== "IDLE") return;
+
+      testState = "ARMED";
+      behindSeen = false;
+      pastInfo = {};
+      refreshArmButtons();
+
+      logStatus(
+        currentMode === "agilityT"
+          ? "Bereit. Spieler hinter der Linie, dann loslaufen."
+          : currentMode === "dribblingSlalom"
+            ? "Bereit. Ball hinter die START-Linie legen und losdribbeln."
+            : "Bereit. Spieler hinter die START-Linie stellen."
+      );
+    }
+
+    function saveResult() {
+      if (!finalTime || finalTime <= 0) {
+        logStatus("Keine gültige Zeit zum Speichern.", true);
+        return;
+      }
+
+      const isSprint30 = currentMode === "sprint30";
+      const round = value => (value === null ? null : Number(value.toFixed(2)));
+
+      const result = {
+        id: createId(),
+        date: new Date().toISOString(),
+        name: getPlayerName(),
+        mode: currentMode,
+        attempt: getNextAttemptNumber(),
+        time: round(finalTime),
+        split5: isSprint30 ? round(splitTimes.split5) : null,
+        split10: currentMode === "sprint20" || isSprint30 ? round(splitTimes.split10) : null,
+        split20: isSprint30 ? round(splitTimes.split20) : null,
+        split10to20:
+          isSprint30 && splitTimes.split10 !== null && splitTimes.split20 !== null
+            ? round(splitTimes.split20 - splitTimes.split10)
+            : null,
+        split20to30:
+          isSprint30 && splitTimes.split20 !== null
+            ? round(finalTime - splitTimes.split20)
+            : null,
+        surface: surfaceSelect.value,
+        weather: weatherSelect.value,
+        shoes: shoesInput.value.trim(),
+        note: noteInput.value.trim(),
+        direction: currentDirection === "right" ? "Links → Rechts" : "Rechts → Links",
+        source: currentSource,
+        ballControl: currentMode === "dribblingSlalom" ? ballControlInput.checked : null,
+        ballColor:
+          currentMode === "dribblingSlalom" && ballColor
+            ? `H ${Math.round(ballColor.h)}, S ${Math.round(ballColor.s)}, V ${Math.round(ballColor.v)}`
+            : null,
+        measuredFps: currentSource === "upload" ? measuredFps : null,
+        recordingFps: currentSource === "upload" ? Number(fpsSelect.value) : null
+      };
+
+      const stored = getStoredResults();
+      stored.push(result);
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+      } catch (error) {
+        logStatus("Ergebnis konnte nicht gespeichert werden.", true);
+        return;
+      }
+
+      renderResults();
+      resetMeasurement(true);
+      logStatus(`Versuch ${result.attempt} gespeichert. Bereit für den nächsten Versuch.`);
+    }
+
+    function renderResults() {
+      const isSprint = currentMode === "sprint20" || currentMode === "sprint30";
+      const bestByPlayer = new Map();
+
+      getStoredResults()
+        .filter(item => item.mode === currentMode)
+        .forEach(item => {
+          const existing = bestByPlayer.get(item.name);
+          if (!existing || item.time < existing.time) bestByPlayer.set(item.name, item);
+        });
+
+      const results = [...bestByPlayer.values()].sort((a, b) => a.time - b.time).slice(0, 20);
+
+      resultsBody.innerHTML = "";
+
+      if (results.length === 0) {
+        resultsBody.innerHTML = `<tr><td colspan="${isSprint ? 4 : 3}">Noch keine Zeiten gespeichert.</td></tr>`;
+        return;
+      }
+
+      results.forEach(item => {
+        const conditions = [item.surface, item.weather].filter(Boolean).join(" / ");
+        const splitCell = isSprint
+          ? `<td>${item.split10 != null ? Number(item.split10).toFixed(2) + " s" : "--"}</td>`
+          : "";
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${escapeHtml(item.name)}</td>
+          ${splitCell}
+          <td>${Number(item.time).toFixed(2)} s</td>
+          <td class="small">${escapeHtml(conditions)}</td>
+        `;
+        resultsBody.appendChild(row);
+      });
+    }
+
+    function exportResults() {
+      const stored = getStoredResults();
+
+      if (stored.length === 0) {
+        logStatus("Keine Ergebnisse zum Exportieren.", true);
+        return;
+      }
+
+      const header = [
+        "Datum", "Spieler", "Test", "Versuch", "Gesamtzeit_s",
+        "Split_0_5_s", "Split_0_10_s", "Split_0_20_s", "Split_10_20_s", "Split_20_30_s",
+        "Untergrund", "Wetter", "Schuhe", "Laufrichtung", "Quelle",
+        "Gemessene_FPS", "Aufnahme_FPS", "Ballkontrolle", "Ballfarbe", "Bemerkung"
+      ].join(";");
+
+      const rows = stored.map(item => [
+        item.date,
+        item.name,
+        TEST_MODES[item.mode]?.label || item.mode,
+        item.attempt,
+        item.time,
+        item.split5 ?? "",
+        item.split10 ?? "",
+        item.split20 ?? "",
+        item.split10to20 ?? "",
+        item.split20to30 ?? "",
+        item.surface,
+        item.weather,
+        item.shoes,
+        item.direction,
+        item.source,
+        item.measuredFps ?? "",
+        item.recordingFps ?? "",
+        item.ballControl === true ? "Ja" : item.ballControl === false ? "Nein" : "",
+        item.ballColor ?? "",
+        item.note
+      ].map(csvCell).join(";"));
+
+      const csv = [header, ...rows].join("\n");
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+      const fileName = `athletik_tests_${new Date().toISOString().slice(0, 10)}.csv`;
+      const file = new File([blob], fileName, { type: "text/csv" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator
+          .share({ files: [file], title: "Athletik Test Ergebnisse", text: "Testergebnisse" })
+          .then(() => logStatus("CSV geteilt."))
+          .catch(error => logStatus("Teilen abgebrochen: " + error.message, true));
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      URL.revokeObjectURL(url);
+
+      logStatus("CSV heruntergeladen.");
+    }
+
+    /* ---------- Touch auf Canvas ---------- */
+
+    function getVideoPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      const videoAspect = video.videoWidth / video.videoHeight;
+      const displayAspect = rect.width / rect.height;
+
+      let visibleWidth = rect.width;
+      let visibleHeight = rect.height;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      if (displayAspect > videoAspect) {
+        visibleWidth = rect.height * videoAspect;
+        offsetX = (rect.width - visibleWidth) / 2;
+      } else {
+        visibleHeight = rect.width / videoAspect;
+        offsetY = (rect.height - visibleHeight) / 2;
+      }
+
+      return {
+        x: Math.min(1, Math.max(0, (event.clientX - rect.left - offsetX) / visibleWidth)),
+        y: Math.min(1, Math.max(0, (event.clientY - rect.top - offsetY) / visibleHeight))
+      };
+    }
+
+    function pickBallColor(event) {
+      if (video.readyState < 2) {
+        logStatus("Video ist noch nicht bereit.", true);
+        return;
+      }
+
+      processingCtx.drawImage(video, 0, 0, PROCESS_WIDTH, PROCESS_HEIGHT);
+
+      const point = getVideoPoint(event);
+      const sx = Math.min(PROCESS_WIDTH - 7, Math.max(0, Math.round(point.x * PROCESS_WIDTH) - 3));
+      const sy = Math.min(PROCESS_HEIGHT - 7, Math.max(0, Math.round(point.y * PROCESS_HEIGHT) - 3));
+
+      const sample = processingCtx.getImageData(sx, sy, 7, 7).data;
+
+      let red = 0, green = 0, blue = 0, pixels = 0;
+
+      for (let i = 0; i < sample.length; i += 4) {
+        red += sample[i];
+        green += sample[i + 1];
+        blue += sample[i + 2];
+        pixels++;
+      }
+
+      const hsv = rgbToHsv(red / pixels, green / pixels, blue / pixels);
+
+      if (hsv.s < 60) {
+        logStatus("Farbe zu blass (grau/weiß). Tippe auf eine kräftig gefärbte Stelle des Balls.", true);
+        return;
+      }
+
+      ballColor = { h: hsv.h, s: hsv.s, v: hsv.v, hueTolerance: 18, saturationMin: 70, brightnessMin: 50 };
+      searchFullFrame = true;
+
+      setStatusBadge("Ball gewählt", "ready");
+      resetMeasurement(true);
+      logStatus(`Ballfarbe gespeichert (H ${Math.round(hsv.h)}, S ${Math.round(hsv.s)}, V ${Math.round(hsv.v)}).`);
+    }
+
+    function findLineNear(event) {
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      return TEST_MODES[currentMode].lines.find(line => Math.abs(line.x - x) < 0.06) || null;
+    }
+
+    canvas.addEventListener("pointerdown", event => {
+      event.preventDefault();
+
+      const dribbling = currentMode === "dribblingSlalom";
+
+      if (!dribbling || interactionMode === "lines") {
+        draggingLine = findLineNear(event);
+        if (draggingLine) canvas.setPointerCapture(event.pointerId);
+        return;
+      }
+
+      pickBallColor(event);
+    });
+
+    canvas.addEventListener("pointermove", event => {
+      if (!draggingLine) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      draggingLine.x = Math.min(0.95, Math.max(0.05, x));
+    });
+
+    const endDrag = () => { draggingLine = null; };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    /* ---------- Bedienung ---------- */
+
+    function setActive(containerId, selector, attribute, value) {
+      document.querySelectorAll(`#${containerId} ${selector}`).forEach(button => {
+        button.classList.toggle("active", button.dataset[attribute] === value);
+      });
+    }
+
+    $("modeTabs").addEventListener("click", event => {
+      const button = event.target.closest("button[data-mode]");
+      if (!button) return;
+
+      currentMode = button.dataset.mode;
+      setActive("modeTabs", "button", "mode", currentMode);
+
+      applyModeUI();
+      resetMeasurement(true);
+      renderResults();
+      logStatus(`${TEST_MODES[currentMode].label} gewählt. Linien an die realen Markierungen anpassen.`);
+    });
+
+    $("directionTabs").addEventListener("click", event => {
+      const button = event.target.closest("button[data-direction]");
+      if (!button) return;
+
+      currentDirection = button.dataset.direction;
+      setActive("directionTabs", "button", "direction", currentDirection);
+      resetMeasurement();
+    });
+
+    $("sourceTabs").addEventListener("click", event => {
+      const button = event.target.closest("button[data-source]");
+      if (!button) return;
+
+      currentSource = button.dataset.source;
+      setActive("sourceTabs", "button", "source", currentSource);
+
+      uploadControls.classList.toggle("hidden", currentSource !== "upload");
+      resetMeasurement(true);
+
+      if (currentSource === "camera") startCamera();
+      else stopCamera();
+    });
+
+    interactionTabs.addEventListener("click", event => {
+      const button = event.target.closest("button[data-interaction]");
+      if (!button) return;
+
+      interactionMode = button.dataset.interaction;
+      setActive("interactionTabs", "button", "interaction", interactionMode);
+
+      logStatus(
+        interactionMode === "ball"
+          ? "Tippe auf den Ball, um seine Farbe zu speichern."
+          : "Ziehe START und ZIEL an die reale Position."
+      );
+    });
+
+    videoFile.addEventListener("change", event => {
+      const file = event.target.files[0];
+      if (file) loadUploadedVideo(file);
+    });
+
+    playerNameInput.addEventListener("input", () => {
+      updateBestDisplay();
+    });
+
+    armBtn.addEventListener("click", startMeasurement);
+    mobileArmBtn.addEventListener("click", startMeasurement);
+    resetBtn.addEventListener("click", () => resetMeasurement());
+    mobileResetBtn.addEventListener("click", () => resetMeasurement());
+    saveBtn.addEventListener("click", saveResult);
+    mobileSaveBtn.addEventListener("click", saveResult);
+    exportBtn.addEventListener("click", exportResults);
+
+    applyCorrectionBtn.addEventListener("click", () => {
+      const value = Number(manualTimeInput.value);
+
+      if (!value || value <= 0) {
+        logStatus("Bitte eine gültige Zeit eingeben.", true);
+        return;
+      }
+
+      finalTime = value;
+      testState = "FINISHED";
+      refreshArmButtons();
+      updateDisplays();
+      showSaveButtons();
+      logStatus("Manuelle Korrektur übernommen.");
+    });
+
+    clearStorageBtn.addEventListener("click", () => {
+      if (confirm("Alle gespeicherten Ergebnisse löschen?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        renderResults();
+        updateBestDisplay();
+        logStatus("Alle Ergebnisse gelöscht.");
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && currentSource === "camera" && !stream) {
+        startCamera();
+      }
+    });
+
+    window.addEventListener("pagehide", stopCamera);
+    window.addEventListener("resize", resizeCanvas);
+
+    applyModeUI();
+    refreshArmButtons();
+    renderResults();
+    updateBestDisplay();
+    initAI();
+    startCamera();
+    startFrameLoop();
+  </script>
+</body>
+</html>
