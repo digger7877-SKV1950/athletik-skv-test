@@ -601,7 +601,9 @@ label {
 
     let currentAnkleX = null;
     let currentAnkleY = null;
-
+    let smoothedAnkleX = null;
+    let ankleHistory = [];
+    
     let ballColor = null;
     let ballDetected = false;
     let ballX = null;
@@ -1028,13 +1030,35 @@ function processPose(result) {
   const ankle = landmarks ? getLeadingAnkle(landmarks) : null;
 
   if (!ankle) {
+    ankleHistory = [];
+    smoothedAnkleX = null;
     currentAnkleX = null;
     currentAnkleY = null;
     return;
   }
 
-  currentAnkleX = ankle.x;
-  currentAnkleY = ankle.y;
+  // Einzelne extreme Sprünge ignorieren
+  if (smoothedAnkleX !== null &&
+      Math.abs(ankle.x - smoothedAnkleX) > 0.10) {
+    return;
+  }
+
+  ankleHistory.push(ankle.x);
+  if (ankleHistory.length > 3) ankleHistory.shift();
+
+  const sorted = [...ankleHistory].sort((a, b) => a - b);
+  const medianX = sorted[Math.floor(sorted.length / 2)];
+
+  smoothedAnkleX =
+    smoothedAnkleX === null
+      ? medianX
+      : smoothedAnkleX * 0.45 + medianX * 0.55;
+
+  currentAnkleX = smoothedAnkleX;
+  currentAnkleY =
+    currentAnkleY === null
+      ? ankle.y
+      : currentAnkleY * 0.45 + ankle.y * 0.55;
 
   handleLineCrossings(currentAnkleX);
 }
