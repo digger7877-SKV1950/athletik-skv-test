@@ -504,7 +504,7 @@ label {
     } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs";
 
     const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm";
-    const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+    const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
     const STORAGE_KEY = "dfb_speed_results";
 
     const $ = id => document.getElementById(id);
@@ -1000,32 +1000,44 @@ label {
 
     /* ---------- Pose ---------- */
 
-    function getLeadingAnkle(landmarks) {
-      const left = landmarks[27];
-      const right = landmarks[28];
-      if (!left || !right) return null;
+function getLeadingAnkle(landmarks) {
+  const MIN_ANKLE_VISIBILITY = 0.25;
+  const left = landmarks[27];
+  const right = landmarks[28];
 
-      if (currentDirection === "right") return left.x > right.x ? left : right;
-      return left.x < right.x ? left : right;
-    }
+  const isVisible = landmark =>
+    landmark &&
+    (landmark.visibility ?? 1) >= MIN_ANKLE_VISIBILITY &&
+    (landmark.presence ?? 1) >= MIN_ANKLE_VISIBILITY;
 
-    function processPose(result) {
-      const landmarks = result?.landmarks?.[0];
+  const visibleLeft = isVisible(left) ? left : null;
+  const visibleRight = isVisible(right) ? right : null;
 
-      if (!landmarks) {
-        currentAnkleX = null;
-        currentAnkleY = null;
-        return;
-      }
+  if (!visibleLeft) return visibleRight;
+  if (!visibleRight) return visibleLeft;
 
-      const ankle = getLeadingAnkle(landmarks);
-      if (!ankle) return;
+  if (currentDirection === "right") {
+    return visibleLeft.x > visibleRight.x ? visibleLeft : visibleRight;
+  }
 
-      currentAnkleX = ankle.x;
-      currentAnkleY = ankle.y;
+  return visibleLeft.x < visibleRight.x ? visibleLeft : visibleRight;
+}
 
-      handleLineCrossings(currentAnkleX);
-    }
+function processPose(result) {
+  const landmarks = result?.landmarks?.[0];
+  const ankle = landmarks ? getLeadingAnkle(landmarks) : null;
+
+  if (!ankle) {
+    currentAnkleX = null;
+    currentAnkleY = null;
+    return;
+  }
+
+  currentAnkleX = ankle.x;
+  currentAnkleY = ankle.y;
+
+  handleLineCrossings(currentAnkleX);
+}
 
     /* ---------- Ballverfolgung ---------- */
 
