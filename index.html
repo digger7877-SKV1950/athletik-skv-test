@@ -359,21 +359,29 @@ label {
     max-width: 800px;
     }
   }
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) {
-  /* Messung und Reset links: Verhältnis 2 zu 1 */
-  .mobile-actions {
-    left: 0;
-    right: auto;
-    width: 42%;
-    padding: 4px 0 4px 6px;
+@media (orientation: landscape) and (max-height: 500px) {
+  .landscape-row {
+    display: grid;
+    grid-template-columns: 42% 58%;
   }
 
-  .mobile-actions .row {
+  .mobile-buttons {
     display: grid;
     grid-template-columns: 2fr 1fr;
-    gap: 4px;
+  }
+
+  .landscape-times {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .mobile-actions,
+  .mobile-buttons,
+  .landscape-times,
+  .timer-item {
     height: 44px;
   }
+}
 
   .mobile-actions #mobileArmBtn,
   .mobile-actions #mobileResetBtn {
@@ -620,10 +628,43 @@ label {
   </div>
 
   <div class="mobile-actions">
-    <div class="row">
-      <button id="mobileArmBtn" class="btn-primary" disabled>KI wird geladen…</button>
-      <button id="mobileResetBtn" class="btn-danger" style="width:auto; padding:14px 16px;">Reset</button>
+  <div class="mobile-toolbar">
+    <div class="mobile-buttons">
+      <button id="mobileArmBtn" class="btn-primary" disabled>
+        KI wird geladen…
+      </button>
+
+      <button
+        id="mobileResetBtn"
+        class="btn-danger"
+        style="width:auto; padding:14px 16px;"
+      >
+        Reset
+      </button>
     </div>
+
+    <div class="mobile-times timer-box">
+      <div class="timer-item" id="split5Box">
+        <div class="timer-label">0–5 m</div>
+        <div class="timer-value" id="split5Display">--.--</div>
+      </div>
+
+      <div class="timer-item" id="split10Box">
+        <div class="timer-label">0–10 m</div>
+        <div class="timer-value" id="split10Display">--.--</div>
+      </div>
+
+      <div class="timer-item" id="split20Box">
+        <div class="timer-label">0–20 m</div>
+        <div class="timer-value" id="split20Display">--.--</div>
+      </div>
+
+      <div class="timer-item">
+        <div class="timer-label">Gesamt</div>
+        <div class="timer-value main" id="totalDisplay">--.--</div>
+      </div>
+    </div>
+  </div>
 
     <button id="mobileSaveBtn" class="btn-warn hidden">💾 Versuch speichern</button>
   </div>
