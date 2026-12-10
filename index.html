@@ -344,6 +344,65 @@ label {
     max-width: 800px;
     }
   }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) {
+  /* Messung und Reset links: Verhältnis 2 zu 1 */
+  .mobile-actions {
+    left: 0;
+    right: auto;
+    width: 42%;
+    padding: 4px 0 4px 6px;
+  }
+
+  .mobile-actions .row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 4px;
+    height: 44px;
+  }
+
+  .mobile-actions #mobileArmBtn,
+  .mobile-actions #mobileResetBtn {
+    width: auto !important;
+    min-width: 0;
+    min-height: 44px !important;
+    height: 44px;
+    padding: 4px !important;
+    font-size: 0.72rem !important;
+  }
+
+  /* Die vorhandene Zeitanzeige rechts daneben in derselben Reihe */
+  .timer-box {
+    position: fixed;
+    z-index: 31;
+    left: 43%;
+    right: 6px;
+    bottom: calc(4px + var(--safe-bottom));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+    margin: 0;
+  }
+
+  .timer-item {
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 1px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .timer-label {
+    font-size: 0.48rem;
+  }
+
+  .timer-value {
+    font-size: 0.76rem;
+  }
+
+  .timer-value.main {
+    font-size: 0.85rem;
+  }
+}
     
   </style>
 </head>
