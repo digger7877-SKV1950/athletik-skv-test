@@ -1289,7 +1289,88 @@ function processPose(result) {
         logStatus("Fehler beim Laden: " + error.message, true);
       }
     }
+async function setupCameraZoom(track) {
+  cameraTrack = track;
+  nativeZoom = null;
 
+  let capabilities;
+
+  try {
+    capabilities = track.getCapabilities?.();
+  } catch (error) {
+    capabilities = null;
+  }
+
+  const zoom = capabilities?.zoom;
+
+  if (zoom && typeof track.applyConstraints === "function") {
+    nativeZoom = zoom;
+
+    cameraZoom.min = String(zoom.min ?? 1);
+    cameraZoom.max = String(zoom.max ?? 3);
+    cameraZoom.step = String(zoom.step || 0.1);
+    cameraZoom.value = String(zoom.min ?? 1);
+
+    zoomControls.classList.remove("hidden");
+    zoomStatus.textContent =
+      `Kamera-Zoom verfügbar: ${cameraZoom.min}–${cameraZoom.max}×`;
+  } else {
+    setupDigitalZoomFallback();
+  }
+}
+
+function setupDigitalZoomFallback() {
+  nativeZoom = null;
+  digitalZoom = 1;
+
+  cameraZoom.min = "1";
+  cameraZoom.max = "3";
+  cameraZoom.step = "0.1";
+  cameraZoom.value = "1";
+
+  applyDigitalZoom(1);
+  zoomControls.classList.remove("hidden");
+  zoomStatus.textContent =
+    "Anzeige-Zoom aktiv – nativer Kamera-Zoom nicht unterstützt";
+}
+
+async function applyNativeZoom(value) {
+  if (!cameraTrack || !nativeZoom) return;
+
+  try {
+    await cameraTrack.applyConstraints({
+      advanced: [{ zoom: value }]
+    });
+
+    zoomStatus.textContent =
+      `Kamera-Zoom: ${value.toFixed(1)}×`;
+  } catch (error) {
+    console.warn("Kamera-Zoom nicht anwendbar:", error);
+    setupDigitalZoomFallback();
+  }
+}
+
+function applyDigitalZoom(value) {
+  digitalZoom = Number(value);
+
+  video.style.transform = `scale(${digitalZoom})`;
+  canvas.style.transform = `scale(${digitalZoom})`;
+  video.style.transformOrigin = "center center";
+  canvas.style.transformOrigin = "center center";
+
+  zoomStatus.textContent =
+    `Anzeige-Zoom: ${digitalZoom.toFixed(1)}×`;
+}
+
+cameraZoom.addEventListener("input", async () => {
+  const value = Number(cameraZoom.value);
+
+  if (nativeZoom && cameraTrack) {
+    await applyNativeZoom(value);
+  } else {
+    applyDigitalZoom(value);
+  }
+});
     async function startCamera() {
       stopCamera();
 
@@ -1315,7 +1396,7 @@ function processPose(result) {
         video.removeAttribute("src");
         video.srcObject = stream;
         await video.play();
-        const cameraTrack = stream.getVideoTracks()[0];
+ cameraTrack = stream.getVideoTracks()[0];
 
 if (cameraTrack) {
   await setupCameraZoom(cameraTrack);
