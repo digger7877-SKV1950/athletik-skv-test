@@ -320,12 +320,35 @@ label {
     max-height: 500px;
   }
  }
-@media (orientation: landscape) and (max-height: 500px) {
-  .stage-wrapper {
-    aspect-ratio: 16 / 9;
-    height: auto;
-    min-height: 52vh;
-    max-height: 62vh;
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) {
+  .mobile-actions {
+    left: 0;
+    right: auto;
+    width: 42%;
+    height: 52px;
+    padding: 4px 0 4px 6px;
+  }
+
+  .mobile-actions .row {
+    height: 44px;
+  }
+
+  .mobile-actions #mobileArmBtn,
+  .mobile-actions #mobileResetBtn {
+    height: 44px;
+  }
+
+  .timer-box {
+    position: fixed;
+    left: calc(42% + 4px);
+    right: 6px;
+    bottom: 4px;
+    height: 44px;
+    margin: 0;
+  }
+
+  .timer-item {
+    height: 44px;
   }
 }
 /* Große Bildschirme und Monitore */
