@@ -1405,7 +1405,7 @@ cameraZoom.addEventListener("input", async () => {
   const value = Number(cameraZoom.value);
 
   cameraZoomValue.textContent =
-    value.toFixed(1).replace(".", ",") + "×";
+    value.toFixed(1).replace("1.0", ",") + "×";
 
   if (nativeZoom && cameraTrack) {
     await applyNativeZoom(value);
