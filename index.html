@@ -1525,14 +1525,14 @@ cameraZoom.addEventListener("input", async () => {
         const lowPower = window.innerWidth < 500 || (navigator.hardwareConcurrency || 4) <= 4;
 
         stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: "environment",
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-            frameRate: { ideal: 30 }
-          },
-          audio: false
-        });
+  video: {
+    facingMode: { ideal: "environment" },
+    width: { ideal: 1920 },
+    height: { ideal: 1080 },
+    frameRate: { ideal: 60 }
+  },
+  audio: false
+});
 
         video.removeAttribute("src");
         video.srcObject = stream;
@@ -1546,7 +1546,14 @@ resizeCanvas();
 
         resizeCanvas();
         setStatusBadge("Kamera aktiv", "ready");
-        logStatus("Kamera aktiv.");
+        const settings = cameraTrack?.getSettings?.() ?? {};
+const width = settings.width ?? video.videoWidth;
+const height = settings.height ?? video.videoHeight;
+const fps = settings.frameRate
+  ? `${Math.round(settings.frameRate)} FPS`
+  : "FPS unbekannt";
+
+logStatus(`Kamera aktiv: ${width}×${height}, ${fps}.`);
       } catch (error) {
         setStatusBadge("Kamera-Fehler", "error");
         logStatus("Kamera-Fehler: " + error.message, true);
