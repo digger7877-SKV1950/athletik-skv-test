@@ -553,23 +553,6 @@ label {
         <div class="small">Der Ausschnitt liegt zwischen Start- und Ziellinie. Oben/unten an die Laufbahn anpassen.</div>
       </div>
 
-      <div id="zoomControls" class="hidden" style="margin-top:8px;">
-  <label for="cameraZoom">
-    Kamera-Zoom: <span id="cameraZoomValue">1,0×</span>
-  </label>
-
-  <input
-    id="cameraZoom"
-    type="range"
-    min="1"
-    max="3"
-    step="0.1"
-    value="1"
-  />
-
-  <div id="zoomStatus" class="hidden"></div>
-</div>
-      
       <div class="status-log" id="statusLog">Status: Initialisiere System…</div>
      
       <div class="row">
@@ -678,10 +661,6 @@ label {
     const canvas = $("overlay");
     const cameraAiStatus = $("cameraAiStatus");
     const ctx = canvas.getContext("2d");
-    const zoomControls = $("zoomControls");
-    const cameraZoom = $("cameraZoom");
-    const cameraZoomValue = $("cameraZoomValue");
-    const zoomStatus = $("zoomStatus");
     const poseRoiTop = $("poseRoiTop");
     const poseRoiBottom = $("poseRoiBottom");
     const poseRoiTopValue = $("poseRoiTopValue");
@@ -749,8 +728,6 @@ label {
 
     let poseLandmarker = null;
     let cameraTrack = null;
-    let nativeZoom = null;
-    let digitalZoom = 1;
     
     let currentMode = "sprint20";
     let currentDirection = "right";
@@ -1494,92 +1471,6 @@ function detectPoseFrame(timestamp) {
         logStatus("Fehler beim Laden: " + error.message, true);
       }
     }
-async function setupCameraZoom(track) {
-  cameraTrack = track;
-  nativeZoom = null;
-
-  let capabilities;
-
-  try {
-    capabilities = track.getCapabilities?.();
-  } catch (error) {
-    capabilities = null;
-  }
-
-  const zoom = capabilities?.zoom;
-
-  if (zoom && typeof track.applyConstraints === "function") {
-    nativeZoom = zoom;
-
-    cameraZoom.min = String(zoom.min ?? 1);
-    cameraZoom.max = String(zoom.max ?? 3);
-    cameraZoom.step = String(zoom.step || 0.1);
-    cameraZoom.value = String(zoom.min ?? 1);
-
-    zoomControls.classList.remove("hidden");
-    zoomStatus.textContent =
-      `Kamera-Zoom verfügbar: ${cameraZoom.min}–${cameraZoom.max}×`;
-  } else {
-    setupDigitalZoomFallback();
-  }
-}
-
-function setupDigitalZoomFallback() {
-  nativeZoom = null;
-  digitalZoom = 1;
-
-  cameraZoom.min = "1";
-  cameraZoom.max = "3";
-  cameraZoom.step = "0.1";
-  cameraZoom.value = "1";
-
-  applyDigitalZoom(1);
-  zoomControls.classList.remove("hidden");
-  zoomStatus.textContent =
-    "Anzeige-Zoom aktiv – nativer Kamera-Zoom nicht unterstützt";
-}
-
-async function applyNativeZoom(value) {
-  if (!cameraTrack || !nativeZoom) return;
-
-  try {
-    await cameraTrack.applyConstraints({
-      advanced: [{ zoom: value }]
-    });
-
-    zoomStatus.textContent =
-      `Kamera-Zoom: ${value.toFixed(1)}×`;
-  } catch (error) {
-    console.warn("Kamera-Zoom nicht anwendbar:", error);
-    setupDigitalZoomFallback();
-  }
-}
-
-function applyDigitalZoom(value) {
-  digitalZoom = Number(value);
-
-  video.style.transform = `scale(${digitalZoom})`;
-  canvas.style.transform = `scale(${digitalZoom})`;
-  video.style.transformOrigin = "center center";
-  canvas.style.transformOrigin = "center center";
-
-  zoomStatus.textContent =
-    `Anzeige-Zoom: ${digitalZoom.toFixed(1)}×`;
-}
-
-cameraZoom.addEventListener("input", async () => {
-  const value = Number(cameraZoom.value);
-
-  cameraZoomValue.textContent =
-    value.toFixed(1).replace("1.0", ",") + "×";
-
-  if (nativeZoom && cameraTrack) {
-    await applyNativeZoom(value);
-  } else {
-    applyDigitalZoom(value);
-  }
-});
-
 function updatePoseRoi(changedControl) {
   let top = Number(poseRoiTop.value);
   let bottom = Number(poseRoiBottom.value);
@@ -1628,9 +1519,6 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
         await video.play();
  cameraTrack = stream.getVideoTracks()[0];
 
-if (cameraTrack) {
-  await setupCameraZoom(cameraTrack);
-}
 resizeCanvas();
 
         resizeCanvas();
