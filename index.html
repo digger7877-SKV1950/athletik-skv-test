@@ -753,6 +753,7 @@ label {
     let currentHipX = null;
     let currentHipY = null;
     let smoothedHipX = null;
+    let trackingSource = null;
     let hipHistory = [];
     let currentPoseKeypoints = [];
     
@@ -1199,28 +1200,51 @@ label {
 function processPose(pose) {
   currentPoseKeypoints = pose?.keypoints ?? [];
   const confidenceThreshold = 0.25;
+  const leftAnkle = currentPoseKeypoints.find(keypoint => keypoint.name === "left_ankle");
+  const rightAnkle = currentPoseKeypoints.find(keypoint => keypoint.name === "right_ankle");
+  const visibleAnkles = [leftAnkle, rightAnkle].filter(keypoint =>
+    keypoint && keypoint.score >= confidenceThreshold
+  );
   const leftHip = currentPoseKeypoints.find(keypoint => keypoint.name === "left_hip");
   const rightHip = currentPoseKeypoints.find(keypoint => keypoint.name === "right_hip");
   const visibleHips = [leftHip, rightHip].filter(keypoint =>
     keypoint && keypoint.score >= confidenceThreshold
   );
 
-  if (!visibleHips.length) {
+  let trackingPoint = null;
+  let nextTrackingSource = null;
+  if (visibleHips.length) {
+    nextTrackingSource = "hip";
+    trackingPoint = {
+      x: visibleHips.reduce((sum, hip) => sum + hip.x, 0) / visibleHips.length,
+      y: visibleHips.reduce((sum, hip) => sum + hip.y, 0) / visibleHips.length
+    };
+  } else if (visibleAnkles.length) {
+    nextTrackingSource = "ankle";
+    trackingPoint = {
+      x: visibleAnkles.reduce((sum, ankle) => sum + ankle.x, 0) / visibleAnkles.length,
+      y: visibleAnkles.reduce((sum, ankle) => sum + ankle.y, 0) / visibleAnkles.length
+    };
+  }
+
+  if (!trackingPoint) {
     hipHistory = [];
     smoothedHipX = null;
+    trackingSource = null;
     currentHipX = null;
     currentHipY = null;
     return;
   }
 
-  const hipCenter = {
-    x: visibleHips.reduce((sum, hip) => sum + hip.x, 0) / visibleHips.length,
-    y: visibleHips.reduce((sum, hip) => sum + hip.y, 0) / visibleHips.length
-  };
+  if (trackingSource !== nextTrackingSource) {
+    hipHistory = [];
+    smoothedHipX = null;
+    trackingSource = nextTrackingSource;
+  }
 
-  if (smoothedHipX !== null && Math.abs(hipCenter.x - smoothedHipX) > 0.10) return;
+  if (smoothedHipX !== null && Math.abs(trackingPoint.x - smoothedHipX) > 0.10) return;
 
-  hipHistory.push(hipCenter.x);
+  hipHistory.push(trackingPoint.x);
   if (hipHistory.length > 3) hipHistory.shift();
 
   const sorted = [...hipHistory].sort((a, b) => a - b);
@@ -1231,8 +1255,8 @@ function processPose(pose) {
     : smoothedHipX * 0.45 + medianX * 0.55;
   currentHipX = smoothedHipX;
   currentHipY = currentHipY === null
-    ? hipCenter.y
-    : currentHipY * 0.45 + hipCenter.y * 0.55;
+    ? trackingPoint.y
+    : currentHipY * 0.45 + trackingPoint.y * 0.55;
 
   handleLineCrossings(currentHipX);
 }
@@ -1819,6 +1843,7 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
       currentHipX = null;
       currentHipY = null;
       smoothedHipX = null;
+      trackingSource = null;
       hipHistory = [];
       currentPoseKeypoints = [];
       ballLostFrames = 0;
