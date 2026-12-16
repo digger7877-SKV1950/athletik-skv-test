@@ -644,13 +644,9 @@ label {
   </div>
 
   <script type="module">
-    import {
-      PoseLandmarker,
-      FilesetResolver
-    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs";
+    import * as tf from "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/+esm";
+    import * as poseDetection from "https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/+esm";
 
-    const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm";
-    const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
     const STORAGE_KEY = "dfb_speed_results";
 
     const $ = id => document.getElementById(id);
@@ -726,7 +722,8 @@ label {
     const maskBuffer = new Uint8Array(PROCESS_WIDTH * PROCESS_HEIGHT);
     const visitedBuffer = new Uint8Array(PROCESS_WIDTH * PROCESS_HEIGHT);
 
-    let poseLandmarker = null;
+    let poseDetector = null;
+    let poseDetectionInProgress = false;
     let cameraTrack = null;
     
     let currentMode = "sprint20";
@@ -739,7 +736,6 @@ label {
 
     let lastVideoTime = -1;
     let frameTimestamp = 0;
-    let lastPoseTimestamp = 0;
     let lastFrameMediaTime = null;
     let measuredFps = 0;
     let analysisLastTime = 0;
@@ -753,10 +749,11 @@ label {
     let behindSeen = false;
     let agilityAway = false;
 
-    let currentAnkleX = null;
-    let currentAnkleY = null;
-    let smoothedAnkleX = null;
-    let ankleHistory = [];
+    let currentHipX = null;
+    let currentHipY = null;
+    let smoothedHipX = null;
+    let hipHistory = [];
+    let currentPoseKeypoints = [];
     
     let ballColor = null;
     let ballDetected = false;
@@ -911,7 +908,7 @@ label {
       let text = "Messung starten";
       let disabled = false;
 
-      if (isPoseMode && !poseLandmarker) {
+      if (isPoseMode && !poseDetector) {
         text = "KI wird geladen…";
         disabled = true;
       } else if (testState === "ARMED") {
@@ -1001,11 +998,49 @@ label {
           ctx.font = "bold 22px sans-serif";
           ctx.fillText("Ball nicht erkannt", 20, 32);
         }
-      } else if (currentAnkleX !== null && currentAnkleY !== null) {
-        ctx.beginPath();
-        ctx.arc(currentAnkleX * canvas.width, currentAnkleY * canvas.height, radius, 0, Math.PI * 2);
+      } else if (currentPoseKeypoints.length) {
+        const keypointByName = new Map(currentPoseKeypoints.map(keypoint => [keypoint.name, keypoint]));
+        const bodySegments = [
+          ["left_shoulder", "right_shoulder"],
+          ["left_shoulder", "left_elbow"],
+          ["left_elbow", "left_wrist"],
+          ["right_shoulder", "right_elbow"],
+          ["right_elbow", "right_wrist"],
+          ["left_shoulder", "left_hip"],
+          ["right_shoulder", "right_hip"],
+          ["left_hip", "right_hip"],
+          ["left_hip", "left_knee"],
+          ["left_knee", "left_ankle"],
+          ["right_hip", "right_knee"],
+          ["right_knee", "right_ankle"]
+        ];
+        const confidenceThreshold = 0.25;
+
+        ctx.strokeStyle = "#facc15";
         ctx.fillStyle = "#facc15";
-        ctx.fill();
+        ctx.lineWidth = Math.max(3, canvas.width / 400);
+        ctx.lineCap = "round";
+
+        bodySegments.forEach(([startName, endName]) => {
+          const start = keypointByName.get(startName);
+          const end = keypointByName.get(endName);
+          if (!start || !end || start.score < confidenceThreshold || end.score < confidenceThreshold) return;
+
+          ctx.beginPath();
+          ctx.moveTo(start.x * canvas.width, start.y * canvas.height);
+          ctx.lineTo(end.x * canvas.width, end.y * canvas.height);
+          ctx.stroke();
+        });
+
+        ["left_shoulder", "right_shoulder", "left_elbow", "right_elbow", "left_wrist", "right_wrist",
+          "left_hip", "right_hip", "left_knee", "right_knee", "left_ankle", "right_ankle"].forEach(name => {
+          const keypoint = keypointByName.get(name);
+          if (!keypoint || keypoint.score < confidenceThreshold) return;
+
+          ctx.beginPath();
+          ctx.arc(keypoint.x * canvas.width, keypoint.y * canvas.height, radius / 2, 0, Math.PI * 2);
+          ctx.fill();
+        });
       }
 
       if (testState === "ARMED") {
@@ -1157,65 +1192,45 @@ label {
 
     /* ---------- Pose ---------- */
 
-function getLeadingAnkle(landmarks) {
-  const MIN_ANKLE_VISIBILITY = 0.25;
-  const left = landmarks[27];
-  const right = landmarks[28];
+function processPose(pose) {
+  currentPoseKeypoints = pose?.keypoints ?? [];
+  const confidenceThreshold = 0.25;
+  const leftHip = currentPoseKeypoints.find(keypoint => keypoint.name === "left_hip");
+  const rightHip = currentPoseKeypoints.find(keypoint => keypoint.name === "right_hip");
+  const visibleHips = [leftHip, rightHip].filter(keypoint =>
+    keypoint && keypoint.score >= confidenceThreshold
+  );
 
-  const isVisible = landmark =>
-    landmark &&
-    (landmark.visibility ?? 1) >= MIN_ANKLE_VISIBILITY &&
-    (landmark.presence ?? 1) >= MIN_ANKLE_VISIBILITY;
-
-  const visibleLeft = isVisible(left) ? left : null;
-  const visibleRight = isVisible(right) ? right : null;
-
-  if (!visibleLeft) return visibleRight;
-  if (!visibleRight) return visibleLeft;
-
-  if (currentDirection === "right") {
-    return visibleLeft.x > visibleRight.x ? visibleLeft : visibleRight;
-  }
-
-  return visibleLeft.x < visibleRight.x ? visibleLeft : visibleRight;
-}
-
-function processPose(result) {
-  const landmarks = result?.landmarks?.[0];
-  const ankle = landmarks ? getLeadingAnkle(landmarks) : null;
-
-  if (!ankle) {
-    ankleHistory = [];
-    smoothedAnkleX = null;
-    currentAnkleX = null;
-    currentAnkleY = null;
+  if (!visibleHips.length) {
+    hipHistory = [];
+    smoothedHipX = null;
+    currentHipX = null;
+    currentHipY = null;
     return;
   }
 
-  // Einzelne extreme Sprünge ignorieren
-  if (smoothedAnkleX !== null &&
-      Math.abs(ankle.x - smoothedAnkleX) > 0.10) {
-    return;
-  }
+  const hipCenter = {
+    x: visibleHips.reduce((sum, hip) => sum + hip.x, 0) / visibleHips.length,
+    y: visibleHips.reduce((sum, hip) => sum + hip.y, 0) / visibleHips.length
+  };
 
-  ankleHistory.push(ankle.x);
-  if (ankleHistory.length > 3) ankleHistory.shift();
+  if (smoothedHipX !== null && Math.abs(hipCenter.x - smoothedHipX) > 0.10) return;
 
-  const sorted = [...ankleHistory].sort((a, b) => a - b);
+  hipHistory.push(hipCenter.x);
+  if (hipHistory.length > 3) hipHistory.shift();
+
+  const sorted = [...hipHistory].sort((a, b) => a - b);
   const medianX = sorted[Math.floor(sorted.length / 2)];
 
-  smoothedAnkleX =
-    smoothedAnkleX === null
-      ? medianX
-      : smoothedAnkleX * 0.45 + medianX * 0.55;
+  smoothedHipX = smoothedHipX === null
+    ? medianX
+    : smoothedHipX * 0.45 + medianX * 0.55;
+  currentHipX = smoothedHipX;
+  currentHipY = currentHipY === null
+    ? hipCenter.y
+    : currentHipY * 0.45 + hipCenter.y * 0.55;
 
-  currentAnkleX = smoothedAnkleX;
-  currentAnkleY =
-    currentAnkleY === null
-      ? ankle.y
-      : currentAnkleY * 0.45 + ankle.y * 0.55;
-
-  handleLineCrossings(currentAnkleX);
+  handleLineCrossings(currentHipX);
 }
 
 function getPoseRoi() {
@@ -1230,12 +1245,16 @@ function getPoseRoi() {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-function detectPoseFrame(timestamp) {
+async function detectPoseFrame() {
+  const frameWidth = video.videoWidth;
+  const frameHeight = video.videoHeight;
   const roi = getPoseRoi();
-  const sourceX = Math.round(roi.x * video.videoWidth);
-  const sourceY = Math.round(roi.y * video.videoHeight);
-  const sourceWidth = Math.max(1, Math.round(roi.width * video.videoWidth));
-  const sourceHeight = Math.max(1, Math.round(roi.height * video.videoHeight));
+  const sourceX = Math.max(0, Math.round(roi.x * frameWidth));
+  const sourceY = Math.max(0, Math.round(roi.y * frameHeight));
+  const sourceRight = Math.min(frameWidth, Math.round((roi.x + roi.width) * frameWidth));
+  const sourceBottom = Math.min(frameHeight, Math.round((roi.y + roi.height) * frameHeight));
+  const sourceWidth = Math.max(1, sourceRight - sourceX);
+  const sourceHeight = Math.max(1, sourceBottom - sourceY);
 
   if (poseCropCanvas.width !== sourceWidth || poseCropCanvas.height !== sourceHeight) {
     poseCropCanvas.width = sourceWidth;
@@ -1253,15 +1272,16 @@ function detectPoseFrame(timestamp) {
     sourceHeight
   );
 
-  const result = poseLandmarker.detectForVideo(poseCropCanvas, timestamp);
-  const landmarks = result?.landmarks?.map(pose =>
-    pose.map(landmark => ({
-      ...landmark,
-      x: roi.x + landmark.x * roi.width,
-      y: roi.y + landmark.y * roi.height
-    }))
-  );
-  processPose({ landmarks });
+  const poses = await poseDetector.estimatePoses(poseCropCanvas, {
+    maxPoses: 1,
+    flipHorizontal: false
+  });
+  const keypoints = poses[0]?.keypoints.map(keypoint => ({
+    ...keypoint,
+    x: (sourceX + keypoint.x) / frameWidth,
+    y: (sourceY + keypoint.y) / frameHeight
+  })) ?? [];
+  processPose({ keypoints });
 }
 
     /* ---------- Ballverfolgung ---------- */
@@ -1437,38 +1457,39 @@ function detectPoseFrame(timestamp) {
 
     /* ---------- KI & Kamera ---------- */
 
-    async function createPose(vision, delegate) {
-      return PoseLandmarker.createFromOptions(vision, {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate },
-        runningMode: "VIDEO",
-        numPoses: 1,
-        minPoseDetectionConfidence: 0.4,
-        minPosePresenceConfidence: 0.4,
-        minTrackingConfidence: 0.4
-      });
-    }
-
     async function initAI() {
       try {
-        logStatus("Lade MediaPipe Vision…");
-        const vision = await FilesetResolver.forVisionTasks(WASM_URL);
-
-        logStatus("Lade Pose-Modell…");
-
-        try {
-          poseLandmarker = await createPose(vision, "GPU");
-        } catch (gpuError) {
-          console.warn("GPU nicht verfügbar, wechsle zu CPU", gpuError);
-          poseLandmarker = await createPose(vision, "CPU");
+        logStatus("Lade TensorFlow.js…");
+        let backendReady = false;
+        for (const backend of ["webgl", "cpu"]) {
+          try {
+            backendReady = await tf.setBackend(backend);
+            if (backendReady) {
+              await tf.ready();
+              break;
+            }
+          } catch (error) {
+            console.warn(`TensorFlow.js-Backend ${backend} nicht verfügbar`, error);
+          }
         }
+        if (!backendReady) throw new Error("Kein unterstütztes TensorFlow.js-Backend verfügbar.");
+
+        logStatus("Lade MoveNet-Modell…");
+        poseDetector = await poseDetection.createDetector(
+          poseDetection.SupportedModels.MoveNet,
+          {
+            modelType: poseDetection.movenet.modelType.SINGLEPOSE_THUNDER,
+            enableSmoothing: true
+          }
+        );
 
         setStatusBadge("KI bereit", "ready");
         refreshArmButtons();
-        logStatus("System bereit. Linien an reale Markierungen anpassen.");
+        logStatus("MoveNet bereit. Linien und KI-Ausschnitt an die Laufbahn anpassen.");
       } catch (error) {
         console.error(error);
         setStatusBadge("KI-Fehler", "error");
-        logStatus("Fehler beim Laden: " + error.message, true);
+        logStatus(`Fehler beim Laden: ${error.name || "Error"}: ${error.message || String(error)}`, true);
       }
     }
 function updatePoseRoi(changedControl) {
@@ -1492,48 +1513,74 @@ function updatePoseRoi(changedControl) {
 poseRoiTop.addEventListener("input", () => updatePoseRoi(poseRoiTop));
 poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
 
+    function waitForVideoMetadata() {
+      return new Promise((resolve, reject) => {
+        const cleanup = () => {
+          video.removeEventListener("loadedmetadata", checkMetadata);
+          video.removeEventListener("loadeddata", checkMetadata);
+          video.removeEventListener("error", onError);
+        };
+        const checkMetadata = () => {
+          if (video.videoWidth > 0) {
+            cleanup();
+            resolve();
+          }
+        };
+        const onError = () => {
+          cleanup();
+          reject(video.error || new Error("Videometadaten konnten nicht geladen werden."));
+        };
+
+        video.addEventListener("loadedmetadata", checkMetadata);
+        video.addEventListener("loadeddata", checkMetadata);
+        video.addEventListener("error", onError);
+        checkMetadata();
+      });
+    }
+
     async function startCamera() {
       stopCamera();
 
       if (!navigator.mediaDevices?.getUserMedia) {
         setStatusBadge("Keine Kamera", "error");
-        logStatus("Dieser Browser unterstützt keinen Kamerazugriff (HTTPS nötig).", true);
+        logStatus("NotSupportedError: navigator.mediaDevices.getUserMedia ist in diesem Browser nicht verfügbar (HTTPS erforderlich).", true);
         return;
       }
 
       try {
-        const lowPower = window.innerWidth < 500 || (navigator.hardwareConcurrency || 4) <= 4;
-
         stream = await navigator.mediaDevices.getUserMedia({
-  video: {
-    facingMode: { ideal: "environment" },
-    width: { ideal: 1920 },
-    height: { ideal: 1080 },
-    frameRate: { ideal: 60 }
-  },
-  audio: false
-});
+          video: {
+            facingMode: "environment",
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          audio: false
+        });
 
+        video.setAttribute("playsinline", "");
+        video.setAttribute("webkit-playsinline", "");
+        video.autoplay = true;
+        video.muted = true;
         video.removeAttribute("src");
         video.srcObject = stream;
-        await video.play();
- cameraTrack = stream.getVideoTracks()[0];
-
-resizeCanvas();
-
+        await waitForVideoMetadata();
         resizeCanvas();
+        await video.play();
+        cameraTrack = stream.getVideoTracks()[0];
         setStatusBadge("Kamera aktiv", "ready");
         const settings = cameraTrack?.getSettings?.() ?? {};
-const width = settings.width ?? video.videoWidth;
-const height = settings.height ?? video.videoHeight;
-const fps = settings.frameRate
-  ? `${Math.round(settings.frameRate)} FPS`
-  : "FPS unbekannt";
+        const width = settings.width ?? video.videoWidth;
+        const height = settings.height ?? video.videoHeight;
+        const fps = settings.frameRate
+          ? `${Math.round(settings.frameRate)} FPS`
+          : "FPS unbekannt";
 
-logStatus(`Kamera aktiv: ${width}×${height}, ${fps}.`);
+        logStatus(`Kamera aktiv: ${width}×${height}, ${fps}.`);
       } catch (error) {
+        stopCamera();
+        cameraTrack = null;
         setStatusBadge("Kamera-Fehler", "error");
-        logStatus("Kamera-Fehler: " + error.message, true);
+        logStatus(`${error.name || "Error"}: ${error.message || String(error)}`, true);
       }
     }
 
@@ -1570,6 +1617,11 @@ logStatus(`Kamera aktiv: ${width}×${height}, ${fps}.`);
     /* ---------- Frame-Schleife ---------- */
 
     function processFrame(now, metadata) {
+      if (!video.videoWidth || !video.videoHeight || video.readyState < 2) {
+        drawLines();
+        return;
+      }
+
       resizeCanvas();
 
       if (currentSource === "upload" && metadata?.mediaTime !== undefined) {
@@ -1602,9 +1654,16 @@ logStatus(`Kamera aktiv: ${width}×${height}, ${fps}.`);
 
       try {
         if (TEST_MODES[currentMode].tracker === "pose") {
-          if (poseLandmarker) {
-            lastPoseTimestamp = Math.max(frameTimestamp, lastPoseTimestamp + 1);
-            detectPoseFrame(lastPoseTimestamp);
+          if (poseDetector && !poseDetectionInProgress) {
+            poseDetectionInProgress = true;
+            detectPoseFrame()
+              .catch(error => {
+                console.error(error);
+                logStatus(`KI-Fehler: ${error.name || "Error"}: ${error.message || String(error)}`, true);
+              })
+              .finally(() => {
+                poseDetectionInProgress = false;
+              });
           }
         } else if (ballColor) {
           processBall();
@@ -1644,10 +1703,11 @@ logStatus(`Kamera aktiv: ${width}×${height}, ${fps}.`);
       behindSeen = false;
       agilityAway = false;
 
-      currentAnkleX = null;
-      currentAnkleY = null;
-      smoothedAnkleX = null;
-      ankleHistory = [];
+      currentHipX = null;
+      currentHipY = null;
+      smoothedHipX = null;
+      hipHistory = [];
+      currentPoseKeypoints = [];
       ballLostFrames = 0;
       searchFullFrame = true;
       analysisLastTime = 0;
