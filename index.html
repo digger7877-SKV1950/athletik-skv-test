@@ -1262,15 +1262,10 @@ function processPose(pose) {
 }
 
 function getPoseRoi() {
-  const start = getLine("start");
-  const finish = getLine("finish");
-  const margin = 0.03;
-  const left = start && finish ? Math.max(0, Math.min(start.x, finish.x) - margin) : 0;
-  const right = start && finish ? Math.min(1, Math.max(start.x, finish.x) + margin) : 1;
   const top = Number(poseRoiTop.value) / 100;
   const bottom = Number(poseRoiBottom.value) / 100;
 
-  return { x: left, y: top, width: right - left, height: bottom - top };
+  return { x: 0, y: top, width: 1, height: bottom - top };
 }
 
 async function detectPoseFrame() {
