@@ -723,6 +723,8 @@ label {
     let poseDetectionInProgress = false;
     let tfLib = null;
     let poseDetectionLib = null;
+    let aiLoading = true;
+    let aiLoadFailed = false;
     let cameraTrack = null;
     
     let currentMode = "sprint20";
@@ -907,9 +909,12 @@ label {
       let text = "Messung starten";
       let disabled = false;
 
-      if (isPoseMode && !poseDetector) {
+      if (isPoseMode && aiLoading && !poseDetector) {
         text = "KI wird geladen…";
         disabled = true;
+      } else if (isPoseMode && aiLoadFailed && !poseDetector) {
+        text = "KI erneut laden";
+        disabled = false;
       } else if (testState === "ARMED") {
         text = "Warte auf Start…";
         disabled = true;
@@ -1456,23 +1461,75 @@ async function detectPoseFrame() {
 
     /* ---------- KI & Kamera ---------- */
 
-    async function initAI() {
-      try {
-        logStatus("Lade TensorFlow.js…");
-        const tfUrls = [
-          "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/+esm",
-          "https://unpkg.com/@tensorflow/tfjs@4.22.0/+esm"
-        ];
-        let tfLoadError = null;
-        for (const url of tfUrls) {
-          try {
-            tfLib = await import(url);
-            break;
-          } catch (error) {
-            tfLoadError = error;
+    function loadBrowserScript(urls, globalName) {
+      return new Promise(async resolve => {
+        for (const url of urls) {
+          const loaded = await new Promise(scriptResolve => {
+            const existing = document.querySelector(`script[data-ai-script="${globalName}"][src="${url}"]`);
+            if (existing) {
+              if (window[globalName]) {
+                scriptResolve(window[globalName]);
+              } else {
+                const timeoutId = window.setTimeout(() => scriptResolve(null), 20000);
+                existing.addEventListener("load", () => {
+                  window.clearTimeout(timeoutId);
+                  scriptResolve(window[globalName] || null);
+                }, { once: true });
+                existing.addEventListener("error", () => {
+                  window.clearTimeout(timeoutId);
+                  scriptResolve(null);
+                }, { once: true });
+              }
+              return;
+            }
+
+            const script = document.createElement("script");
+            script.src = url;
+            script.async = true;
+            script.dataset.aiScript = globalName;
+            const timeoutId = window.setTimeout(() => {
+              script.remove();
+              scriptResolve(null);
+            }, 20000);
+            script.addEventListener("load", () => {
+              window.clearTimeout(timeoutId);
+              scriptResolve(window[globalName] || null);
+            }, { once: true });
+            script.addEventListener("error", () => {
+              window.clearTimeout(timeoutId);
+              scriptResolve(null);
+            }, { once: true });
+            document.head.appendChild(script);
+          });
+
+          if (loaded) {
+            resolve(loaded);
+            return;
           }
         }
-        if (!tfLib) throw tfLoadError || new Error("TensorFlow.js konnte nicht geladen werden.");
+        resolve(null);
+      });
+    }
+
+    async function initAI() {
+      aiLoading = true;
+      aiLoadFailed = false;
+      poseDetector = null;
+      setStatusBadge("KI lädt…", "");
+      refreshArmButtons();
+
+      try {
+        logStatus("Lade TensorFlow.js…");
+        tfLib = window.tf;
+
+        if (!tfLib) {
+          tfLib = await loadBrowserScript([
+            "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js",
+            "https://unpkg.com/@tensorflow/tfjs@4.22.0/dist/tf.min.js"
+          ], "tf");
+        }
+
+        if (!tfLib) throw new Error("TensorFlow.js konnte nicht geladen werden.");
 
         let backendReady = false;
         for (const backend of ["webgl", "cpu"]) {
@@ -1489,36 +1546,48 @@ async function detectPoseFrame() {
         if (!backendReady) throw new Error("Kein unterstütztes TensorFlow.js-Backend verfügbar.");
 
         logStatus("Lade MoveNet-Modell…");
-        const poseUrls = [
-          "https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/+esm",
-          "https://unpkg.com/@tensorflow-models/pose-detection@2.1.3/+esm"
-        ];
-        let poseLoadError = null;
-        for (const url of poseUrls) {
-          try {
-            poseDetectionLib = await import(url);
-            break;
-          } catch (error) {
-            poseLoadError = error;
-          }
-        }
-        if (!poseDetectionLib) throw poseLoadError || new Error("MoveNet konnte nicht geladen werden.");
+        poseDetectionLib = window.poseDetection;
 
-        poseDetector = await poseDetectionLib.createDetector(
+        if (!poseDetectionLib) {
+          poseDetectionLib = await loadBrowserScript([
+            "https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js",
+            "https://unpkg.com/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"
+          ], "poseDetection");
+        }
+
+        if (!poseDetectionLib) throw new Error("MoveNet konnte nicht geladen werden.");
+
+        let detectorTimeout = null;
+        const detectorPromise = poseDetectionLib.createDetector(
           poseDetectionLib.SupportedModels.MoveNet,
           {
-            modelType: poseDetectionLib.movenet.modelType.SINGLEPOSE_THUNDER,
+            modelType: poseDetectionLib.movenet.modelType.SINGLEPOSE_LIGHTNING,
             enableSmoothing: true
           }
         );
+        poseDetector = await Promise.race([
+          detectorPromise,
+          new Promise((_, reject) => {
+            detectorTimeout = window.setTimeout(
+              () => reject(new Error("MoveNet-Ladezeit überschritten. Internetverbindung prüfen und erneut versuchen.")),
+              90000
+            );
+          })
+        ]);
+        window.clearTimeout(detectorTimeout);
 
+        aiLoading = false;
+        aiLoadFailed = false;
         setStatusBadge("KI bereit", "ready");
         refreshArmButtons();
         logStatus("MoveNet bereit. Linien und KI-Ausschnitt an die Laufbahn anpassen.");
       } catch (error) {
+        aiLoading = false;
+        aiLoadFailed = true;
         console.error(error);
         setStatusBadge("KI-Fehler", "error");
         logStatus(`Fehler beim Laden: ${error.name || "Error"}: ${error.message || String(error)}`, true);
+        refreshArmButtons();
       }
     }
 function updatePoseRoi(changedControl) {
@@ -1767,6 +1836,12 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
     }
 
     function startMeasurement() {
+      if (TEST_MODES[currentMode].tracker === "pose" && aiLoadFailed && !poseDetector) {
+        initAI();
+        logStatus("KI wird erneut geladen…");
+        return;
+      }
+
       if (TEST_MODES[currentMode].tracker === "ball" && !ballColor) {
         logStatus("Zuerst „Ball wählen“ aktivieren und auf den Ball tippen.", true);
         return;
