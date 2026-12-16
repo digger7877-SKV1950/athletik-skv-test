@@ -545,6 +545,16 @@ label {
               
         </div><!-- Kamera-Bild hier schließen -->
 
+      <div id="cameraControls" style="margin-top:8px;">
+        <label for="cameraSelect">Kameraobjektiv</label>
+        <select id="cameraSelect"></select>
+        <div id="cameraZoomControl" class="hidden">
+          <label for="cameraZoom">Zoom (kleiner = weiter): <span id="cameraZoomValue"></span></label>
+          <input id="cameraZoom" type="range" />
+        </div>
+        <div class="small">„Ultraweitwinkel“ wird automatisch bevorzugt, falls das Handy es im Browser anbietet. Sonst hier das Objektiv wählen oder den weitesten unterstützten Bildwinkel einstellen.</div>
+      </div>
+
       <div id="poseRoiControls" style="margin-top:8px;">
         <label for="poseRoiTop">KI-Ausschnitt oben: <span id="poseRoiTopValue">15%</span></label>
         <input id="poseRoiTop" type="range" min="0" max="75" value="15" />
@@ -658,6 +668,11 @@ label {
     const poseRoiBottom = $("poseRoiBottom");
     const poseRoiTopValue = $("poseRoiTopValue");
     const poseRoiBottomValue = $("poseRoiBottomValue");
+    const cameraControls = $("cameraControls");
+    const cameraSelect = $("cameraSelect");
+    const cameraZoomControl = $("cameraZoomControl");
+    const cameraZoom = $("cameraZoom");
+    const cameraZoomValue = $("cameraZoomValue");
 
     const PROCESS_WIDTH = 640;
     const PROCESS_HEIGHT = 360;
@@ -726,6 +741,8 @@ label {
     let aiLoading = true;
     let aiLoadFailed = false;
     let cameraTrack = null;
+    let selectedCameraId = "";
+    let cameraSelectionWasManual = false;
     
     let currentMode = "sprint20";
     let currentDirection = "right";
@@ -1660,7 +1677,49 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
       });
     }
 
-    async function startCamera() {
+    function updateCameraOptions(devices, activeDeviceId) {
+      const cameras = devices.filter(device => device.kind === "videoinput");
+      cameraSelect.replaceChildren();
+
+      cameras.forEach((camera, index) => {
+        const option = document.createElement("option");
+        option.value = camera.deviceId;
+        option.textContent = camera.label || `Kamera ${index + 1}`;
+        cameraSelect.appendChild(option);
+      });
+
+      if (cameras.some(camera => camera.deviceId === activeDeviceId)) {
+        cameraSelect.value = activeDeviceId;
+      }
+
+      cameraSelect.disabled = cameras.length < 2;
+      cameraControls.classList.toggle("hidden", cameras.length === 0);
+    }
+
+    async function configureCameraZoom(track) {
+      const capabilities = track?.getCapabilities?.();
+      const zoom = capabilities?.zoom;
+      if (!zoom || !Number.isFinite(zoom.min) || !Number.isFinite(zoom.max) || zoom.max <= zoom.min) {
+        cameraZoomControl.classList.add("hidden");
+        return;
+      }
+
+      cameraZoom.min = String(zoom.min);
+      cameraZoom.max = String(zoom.max);
+      cameraZoom.step = String(zoom.step || 0.1);
+      cameraZoom.value = String(zoom.min);
+      cameraZoomValue.textContent = `${Number(zoom.min).toFixed(1)}×`;
+      cameraZoomControl.classList.remove("hidden");
+
+      try {
+        await track.applyConstraints({ advanced: [{ zoom: zoom.min }] });
+      } catch (error) {
+        console.warn("Weitester unterstützter Kamerabildwinkel konnte nicht gesetzt werden.", error);
+        cameraZoomControl.classList.add("hidden");
+      }
+    }
+
+    async function startCamera(deviceId = selectedCameraId, allowAutoWide = true) {
       stopCamera();
 
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -1674,7 +1733,7 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
         try {
           mediaStream = await navigator.mediaDevices.getUserMedia({
             video: {
-              facingMode: { ideal: "environment" },
+              ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } }),
               width: { ideal: 1280 },
               height: { ideal: 720 }
             },
@@ -1699,6 +1758,23 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
         resizeCanvas();
         await video.play();
         cameraTrack = stream.getVideoTracks()[0];
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const activeDeviceId = cameraTrack?.getSettings?.().deviceId || deviceId;
+        updateCameraOptions(devices, activeDeviceId);
+
+        if (allowAutoWide && !cameraSelectionWasManual) {
+          const wideCamera = devices.find(camera =>
+            camera.kind === "videoinput" &&
+            /ultra[\s-]?wide|0[.,]5\s?x|0[.,]6\s?x/i.test(camera.label)
+          );
+          if (wideCamera && wideCamera.deviceId !== activeDeviceId) {
+            selectedCameraId = wideCamera.deviceId;
+            return startCamera(wideCamera.deviceId, false);
+          }
+        }
+
+        selectedCameraId = activeDeviceId || selectedCameraId;
+        await configureCameraZoom(cameraTrack);
         setStatusBadge("Kamera aktiv", "ready");
         const settings = cameraTrack?.getSettings?.() ?? {};
         const width = settings.width ?? video.videoWidth;
@@ -1707,7 +1783,8 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
           ? `${Math.round(settings.frameRate)} FPS`
           : "FPS unbekannt";
 
-        logStatus(`Kamera aktiv: ${width}×${height}, ${fps}.`);
+        const activeCamera = devices.find(camera => camera.deviceId === activeDeviceId);
+        logStatus(`Kamera aktiv${activeCamera?.label ? ` (${activeCamera.label})` : ""}: ${width}×${height}, ${fps}.`);
       } catch (error) {
         stopCamera();
         cameraTrack = null;
@@ -2173,10 +2250,31 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
       setActive("sourceTabs", "button", "source", currentSource);
 
       uploadControls.classList.toggle("hidden", currentSource !== "upload");
+      cameraControls.classList.toggle("hidden", currentSource !== "camera");
       resetMeasurement(true);
 
       if (currentSource === "camera") startCamera();
       else stopCamera();
+    });
+
+    cameraSelect.addEventListener("change", () => {
+      if (!cameraSelect.value) return;
+      selectedCameraId = cameraSelect.value;
+      cameraSelectionWasManual = true;
+      startCamera(selectedCameraId, false);
+    });
+
+    cameraZoom.addEventListener("input", async () => {
+      const zoom = Number(cameraZoom.value);
+      cameraZoomValue.textContent = `${zoom.toFixed(1)}×`;
+      if (!cameraTrack?.applyConstraints) return;
+
+      try {
+        await cameraTrack.applyConstraints({ advanced: [{ zoom }] });
+      } catch (error) {
+        console.error(error);
+        logStatus(`Kamerazoom nicht unterstützt: ${error.message || String(error)}`, true);
+      }
     });
 
     interactionTabs.addEventListener("click", event => {
