@@ -644,9 +644,6 @@ label {
   </div>
 
   <script type="module">
-    import * as tf from "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/+esm";
-    import * as poseDetection from "https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/+esm";
-
     const STORAGE_KEY = "dfb_speed_results";
 
     const $ = id => document.getElementById(id);
@@ -724,6 +721,8 @@ label {
 
     let poseDetector = null;
     let poseDetectionInProgress = false;
+    let tfLib = null;
+    let poseDetectionLib = null;
     let cameraTrack = null;
     
     let currentMode = "sprint20";
@@ -1460,12 +1459,27 @@ async function detectPoseFrame() {
     async function initAI() {
       try {
         logStatus("Lade TensorFlow.js…");
+        const tfUrls = [
+          "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/+esm",
+          "https://unpkg.com/@tensorflow/tfjs@4.22.0/+esm"
+        ];
+        let tfLoadError = null;
+        for (const url of tfUrls) {
+          try {
+            tfLib = await import(url);
+            break;
+          } catch (error) {
+            tfLoadError = error;
+          }
+        }
+        if (!tfLib) throw tfLoadError || new Error("TensorFlow.js konnte nicht geladen werden.");
+
         let backendReady = false;
         for (const backend of ["webgl", "cpu"]) {
           try {
-            backendReady = await tf.setBackend(backend);
+            backendReady = await tfLib.setBackend(backend);
             if (backendReady) {
-              await tf.ready();
+              await tfLib.ready();
               break;
             }
           } catch (error) {
@@ -1475,10 +1489,25 @@ async function detectPoseFrame() {
         if (!backendReady) throw new Error("Kein unterstütztes TensorFlow.js-Backend verfügbar.");
 
         logStatus("Lade MoveNet-Modell…");
-        poseDetector = await poseDetection.createDetector(
-          poseDetection.SupportedModels.MoveNet,
+        const poseUrls = [
+          "https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/+esm",
+          "https://unpkg.com/@tensorflow-models/pose-detection@2.1.3/+esm"
+        ];
+        let poseLoadError = null;
+        for (const url of poseUrls) {
+          try {
+            poseDetectionLib = await import(url);
+            break;
+          } catch (error) {
+            poseLoadError = error;
+          }
+        }
+        if (!poseDetectionLib) throw poseLoadError || new Error("MoveNet konnte nicht geladen werden.");
+
+        poseDetector = await poseDetectionLib.createDetector(
+          poseDetectionLib.SupportedModels.MoveNet,
           {
-            modelType: poseDetection.movenet.modelType.SINGLEPOSE_THUNDER,
+            modelType: poseDetectionLib.movenet.modelType.SINGLEPOSE_THUNDER,
             enableSmoothing: true
           }
         );
@@ -1515,7 +1544,12 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
 
     function waitForVideoMetadata() {
       return new Promise((resolve, reject) => {
+        const timeoutId = window.setTimeout(() => {
+          cleanup();
+          reject(new Error("Die Kamera hat keine Videodaten geliefert."));
+        }, 10000);
         const cleanup = () => {
+          window.clearTimeout(timeoutId);
           video.removeEventListener("loadedmetadata", checkMetadata);
           video.removeEventListener("loadeddata", checkMetadata);
           video.removeEventListener("error", onError);
@@ -1547,15 +1581,25 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
         return;
       }
 
+      let mediaStream = null;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: "environment",
-            width: { ideal: 1920 },
-            height: { ideal: 1080 }
-          },
-          audio: false
-        });
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: "environment" },
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
+            audio: false
+          });
+        } catch (error) {
+          if (error.name !== "OverconstrainedError" && error.name !== "ConstraintNotSatisfiedError") throw error;
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+          });
+        }
+        stream = mediaStream;
 
         video.setAttribute("playsinline", "");
         video.setAttribute("webkit-playsinline", "");
