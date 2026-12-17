@@ -1736,8 +1736,7 @@ poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
               ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } }),
               width: { ideal: 1920 },
               height: { ideal: 1080 }
-              frameRate: { ideal: 60 }
-            },
+              },
             audio: false
           });
         } catch (error) {
