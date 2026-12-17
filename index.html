@@ -918,8 +918,8 @@ label {
       return measuredFps / recordingFps;
     }
 
-    function getCurrentVideoTime() {
-      return (frameTimestamp / 1000) * getFpsRatio();
+    function getCurrentVideoTime(timestamp = frameTimestamp) {
+  return (timestamp / 1000) * getFpsRatio();
     }
 
     function roundToCommonFps(value) {
@@ -1147,8 +1147,8 @@ label {
       logStatus(message);
     }
 
-    function handleLineCrossings(position) {
-      const time = getCurrentVideoTime();
+    function handleLineCrossings(position, detectionTimestamp = frameTimestamp) {
+  const time = getCurrentVideoTime(detectionTimestamp);
 
       if (currentMode === "agilityT") {
         handleAgility(position, time);
@@ -1251,7 +1251,7 @@ label {
 
     /* ---------- Pose ---------- */
 
-function processPose(pose) {
+function processPose(pose, detectionTimestamp = frameTimestamp) {
   currentPoseKeypoints = pose?.keypoints ?? [];
   const confidenceThreshold = 0.25;
   const leftAnkle = currentPoseKeypoints.find(keypoint => keypoint.name === "left_ankle");
@@ -1312,7 +1312,7 @@ function processPose(pose) {
     ? trackingPoint.y
     : currentHipY * 0.45 + trackingPoint.y * 0.55;
 
-  handleLineCrossings(currentHipX);
+  handleLineCrossings(currentHipX, detectionTimestamp);
 }
 
 function getPoseRoi() {
@@ -1329,7 +1329,7 @@ function getPoseRoi() {
   };
 }
 
-async function detectPoseFrame() {
+async function detectPoseFrame(detectionTimestamp) {
   const frameWidth = video.videoWidth;
   const frameHeight = video.videoHeight;
   const roi = getPoseRoi();
@@ -1365,7 +1365,7 @@ async function detectPoseFrame() {
     x: (sourceX + keypoint.x) / frameWidth,
     y: (sourceY + keypoint.y) / frameHeight
   })) ?? [];
-  processPose({ keypoints });
+  processPose({ keypoints }, detectionTimestamp);
 }
 
     /* ---------- Ballverfolgung ---------- */
@@ -1927,7 +1927,10 @@ poseRoiRight.addEventListener("input", () => updatePoseRoi(poseRoiRight));
         if (TEST_MODES[currentMode].tracker === "pose") {
           if (poseDetector && !poseDetectionInProgress) {
             poseDetectionInProgress = true;
-            detectPoseFrame()
+
+const capturedTimestamp = frameTimestamp;
+
+detectPoseFrame(capturedTimestamp)
               .catch(error => {
                 console.error(error);
                 logStatus(`KI-Fehler: ${error.name || "Error"}: ${error.message || String(error)}`, true);
