@@ -1007,6 +1007,22 @@ label {
 
     function drawLines() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      if (TEST_MODES[currentMode].tracker === "pose") {
+  const roi = getPoseRoi();
+
+  const x = roi.x * canvas.width;
+  const y = roi.y * canvas.height;
+  const width = roi.width * canvas.width;
+  const height = roi.height * canvas.height;
+
+  ctx.save();
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.95)";
+  ctx.lineWidth = Math.max(3, canvas.width / 400);
+  ctx.setLineDash([12, 8]);
+  ctx.strokeRect(x, y, width, height);
+  ctx.restore();
+}
 
       TEST_MODES[currentMode].lines.forEach(line => {
         const x = line.x * canvas.width;
