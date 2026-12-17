@@ -1655,26 +1655,44 @@ async function detectPoseFrame() {
       }
     }
 function updatePoseRoi(changedControl) {
+  const minGap = 10;
+
   let top = Number(poseRoiTop.value);
   let bottom = Number(poseRoiBottom.value);
+  let left = Number(poseRoiLeft.value);
+  let right = Number(poseRoiRight.value);
 
-  if (top > bottom - 10) {
+  if (top > bottom - minGap) {
     if (changedControl === poseRoiTop) {
-      bottom = Math.min(100, top + 10);
-      poseRoiBottom.value = String(bottom);
-    } else {
-      top = Math.max(0, bottom - 10);
+      top = Math.max(0, bottom - minGap);
       poseRoiTop.value = String(top);
+    } else {
+      bottom = Math.min(100, top + minGap);
+      poseRoiBottom.value = String(bottom);
+    }
+  }
+
+  if (left > right - minGap) {
+    if (changedControl === poseRoiLeft) {
+      left = Math.max(0, right - minGap);
+      poseRoiLeft.value = String(left);
+    } else {
+      right = Math.min(100, left + minGap);
+      poseRoiRight.value = String(right);
     }
   }
 
   poseRoiTopValue.textContent = `${top}%`;
   poseRoiBottomValue.textContent = `${bottom}%`;
+  poseRoiLeftValue.textContent = `${left}%`;
+  poseRoiRightValue.textContent = `${right}%`;
 }
 
 poseRoiTop.addEventListener("input", () => updatePoseRoi(poseRoiTop));
 poseRoiBottom.addEventListener("input", () => updatePoseRoi(poseRoiBottom));
-
+poseRoiLeft.addEventListener("input", () => updatePoseRoi(poseRoiLeft));
+poseRoiRight.addEventListener("input", () => updatePoseRoi(poseRoiRight));
+    
     function waitForVideoMetadata() {
       return new Promise((resolve, reject) => {
         const timeoutId = window.setTimeout(() => {
