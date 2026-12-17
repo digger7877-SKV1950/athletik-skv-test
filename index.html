@@ -685,6 +685,10 @@ label {
     const poseRoiBottom = $("poseRoiBottom");
     const poseRoiTopValue = $("poseRoiTopValue");
     const poseRoiBottomValue = $("poseRoiBottomValue");
+    const poseRoiLeft = $("poseRoiLeft");
+    const poseRoiRight = $("poseRoiRight");
+    const poseRoiLeftValue = $("poseRoiLeftValue");
+    const poseRoiRightValue = $("poseRoiRightValue");
     const cameraControls = $("cameraControls");
     const cameraSelect = $("cameraSelect");
     const cameraZoomControl = $("cameraZoomControl");
@@ -1296,10 +1300,17 @@ function processPose(pose) {
 }
 
 function getPoseRoi() {
+  const left = Number(poseRoiLeft.value) / 100;
+  const right = Number(poseRoiRight.value) / 100;
   const top = Number(poseRoiTop.value) / 100;
   const bottom = Number(poseRoiBottom.value) / 100;
 
-  return { x: 0, y: top, width: 1, height: bottom - top };
+  return {
+    x: left,
+    y: top,
+    width: right - left,
+    height: bottom - top
+  };
 }
 
 async function detectPoseFrame() {
