@@ -832,7 +832,7 @@ label {
       },
       dribblingSlalom: {
         label: "Dribbling Slalom",
-        tracker: "ball",
+        tracker: "pose",
         lines: [
           { id: "start", label: "START", x: 0.12, color: "#22c55e" },
           { id: "finish", label: "ZIEL", x: 0.88, color: "#ef4444" }
@@ -986,22 +986,24 @@ label {
     }
 
     function applyModeUI() {
-      listTitle.textContent = TEST_MODES[currentMode].label;
+  listTitle.textContent = TEST_MODES[currentMode].label;
 
-      const isSprint30 = currentMode === "sprint30";
-      const isSprint = currentMode === "sprint20" || isSprint30;
-      const isDribbling = currentMode === "dribblingSlalom";
+  const isSprint30 = currentMode === "sprint30";
+  const isSprint = currentMode === "sprint20" || isSprint30;
+  const isDribbling = currentMode === "dribblingSlalom";
+  const isPoseMode = TEST_MODES[currentMode].tracker === "pose";
 
-      split5Box.style.display = isSprint30 ? "" : "none";
-      split10Box.style.display = isSprint ? "" : "none";
-      split20Box.style.display = isSprint30 ? "" : "none";
-      thSplit.style.display = isSprint ? "" : "none";
-      $("poseRoiControls").classList.toggle("hidden", isDribbling);
+  split5Box.style.display = isSprint30 ? "" : "none";
+  split10Box.style.display = isSprint ? "" : "none";
+  split20Box.style.display = isSprint30 ? "" : "none";
+  thSplit.style.display = isSprint ? "" : "none";
 
-      ballControlRow.classList.toggle("hidden", !isDribbling);
-      interactionTabs.classList.toggle("hidden", !isDribbling);
-      ballControlInput.checked = false;
-    }
+  $("poseRoiControls").classList.toggle("hidden", !isPoseMode);
+
+  ballControlRow.classList.toggle("hidden", !isDribbling);
+  interactionTabs.classList.toggle("hidden", !isDribbling);
+  ballControlInput.checked = false;
+}
 
     /* ---------- Zeichnen ---------- */
 
