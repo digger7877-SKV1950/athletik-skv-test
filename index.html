@@ -556,13 +556,30 @@ label {
       </div>
 
       <div id="poseRoiControls" style="margin-top:8px;">
-        <label for="poseRoiTop">KI-Ausschnitt oben: <span id="poseRoiTopValue">15%</span></label>
-        <input id="poseRoiTop" type="range" min="0" max="75" value="15" />
-        <label for="poseRoiBottom">KI-Ausschnitt unten: <span id="poseRoiBottomValue">100%</span></label>
-        <input id="poseRoiBottom" type="range" min="25" max="100" value="100" />
-        <div class="small">Der Ausschnitt liegt zwischen Start- und Ziellinie. Oben/unten an die Laufbahn anpassen.</div>
-      </div>
+  <label for="poseRoiTop">
+    KI-Ausschnitt oben: <span id="poseRoiTopValue">15%</span>
+  </label>
+  <input id="poseRoiTop" type="range" min="0" max="75" value="15" />
 
+  <label for="poseRoiBottom">
+    KI-Ausschnitt unten: <span id="poseRoiBottomValue">100%</span>
+  </label>
+  <input id="poseRoiBottom" type="range" min="25" max="100" value="100" />
+
+  <label for="poseRoiLeft">
+    KI-Ausschnitt links: <span id="poseRoiLeftValue">0%</span>
+  </label>
+  <input id="poseRoiLeft" type="range" min="0" max="90" value="0" />
+
+  <label for="poseRoiRight">
+    KI-Ausschnitt rechts: <span id="poseRoiRightValue">100%</span>
+  </label>
+  <input id="poseRoiRight" type="range" min="10" max="100" value="100" />
+
+  <div class="small">
+    Den Ausschnitt so einstellen, dass der gesamte Laufbereich der Person sichtbar bleibt.
+  </div>
+</div>
       <div class="status-log" id="statusLog">Status: Initialisiere System…</div>
      
       <div class="row">
