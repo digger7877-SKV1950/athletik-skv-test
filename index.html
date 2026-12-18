@@ -321,7 +321,6 @@ label {
     max-height: 500px;
   }
  }
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) {
 /* Große Bildschirme und Monitore */
 @media (min-width: 1200px) {
 
@@ -408,36 +407,19 @@ label {
   }
 
   body {
-    padding: 0 0 52px;
+    padding: 0 0 calc(52px + var(--safe-bottom));
   }
 
-  header,
-  .container > .card:not(#cameraCard),
   #cameraCard h2,
   #cameraCard .status-log,
   #cameraCard .row,
-  #cameraCard #correctionBox,
-  #cameraCard #saveBtn {
+  #cameraCard #correctionBox {
     display: none !important;
-  }
-
-  .container {
-    max-width: none;
-    padding: 0;
-  }
-
-  #cameraCard {
-    width: 100vw;
-    height: calc(100svh - 52px);
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
   }
 
   #cameraCard .stage-wrapper,
   #stage {
-    width: 100vw;
+    width: 100%;
     height: calc(100svh - 52px);
     max-width: none;
     max-height: none;
@@ -466,6 +448,14 @@ label {
     padding: 4px;
   }
 
+  #cameraCard #saveBtn:not(.hidden) {
+    display: block !important;
+  }
+
+  .mobile-actions #mobileSaveBtn {
+    display: none !important;
+  }
+
   #landscapeSettingsPanel {
     position: fixed;
     top: 56px;
@@ -488,6 +478,18 @@ label {
   #landscapeSettingsPanel select {
     min-height: 36px;
     padding: 6px 8px;
+  }
+}
+
+@media (max-width: 768px) and (orientation: portrait) {
+  #stage {
+    position: relative;
+    left: 50%;
+    width: 100vw;
+    max-width: none;
+    margin: 0;
+    transform: translateX(-50%);
+    border-radius: 0;
   }
 }
   
