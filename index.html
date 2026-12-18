@@ -277,6 +277,7 @@ label {
      .tabs, .direction-tabs, .source-tabs, .interaction-tabs, .lighting-tabs {
   grid-template-columns: 1fr;
 }
+    }
     
     /* Smartphones */
 @media (max-width: 768px) {
@@ -381,7 +382,7 @@ label {
 
   .mobile-toolbar {
     display: grid;
-    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    grid-template-columns: minmax(170px, 34%) minmax(0, 1fr);
     align-items: center;
     gap: 6px;
     height: 44px;
@@ -433,6 +434,52 @@ label {
 
   .mobile-times .timer-value.main {
     font-size: 0.85rem;
+  }
+
+  body {
+    padding: 0 0 calc(52px + var(--safe-bottom));
+  }
+
+  header,
+  .container > .card:not(#cameraCard),
+  #cameraCard h2,
+  #cameraControls,
+  #poseRoiControls,
+  #cameraCard .status-log,
+  #cameraCard .row,
+  #cameraCard #correctionBox,
+  #cameraCard #saveBtn {
+    display: none !important;
+  }
+
+  .container {
+    max-width: none;
+    padding: 0;
+  }
+
+  #cameraCard {
+    width: 100vw;
+    height: calc(100dvh - 52px - var(--safe-bottom));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  #cameraCard .stage-wrapper,
+  #stage {
+    width: 100vw;
+    height: calc(100dvh - 52px - var(--safe-bottom));
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  #stage video,
+  #stage canvas {
+    object-fit: cover;
   }
 }
   
@@ -536,7 +583,7 @@ label {
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="cameraCard">
       <h2>Kamera / Video</h2>
 
       <div class="interaction-tabs hidden" id="interactionTabs">
