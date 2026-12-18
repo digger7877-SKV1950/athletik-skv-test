@@ -322,39 +322,6 @@ label {
   }
  }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) {
-  .mobile-actions {
-    left: 0;
-    right: 0;
-    width: 100%;
-    height: 52px;
-    padding: 4px 6px calc(4px + var(--safe-bottom));
-  }
-
-  .mobile-toolbar {
-    display: grid;
-    grid-template-columns: 42% minmax(0, 1fr);
-    align-items: center;
-    gap: 6px;
-    height: 44px;
-  }
-
-  .mobile-buttons {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 4px;
-    height: 44px;
-  }
-
-  .mobile-buttons #mobileArmBtn,
-  .mobile-buttons #mobileResetBtn {
-    width: 100% !important;
-    min-width: 0;
-    min-height: 44px !important;
-    height: 44px;
-    padding: 4px !important;
-    font-size: 0.72rem !important;
-  }
-}
 /* Große Bildschirme und Monitore */
 @media (min-width: 1200px) {
 
@@ -377,7 +344,11 @@ label {
     right: 0;
     width: 100%;
     height: 52px;
-    padding: 4px 6px calc(4px + var(--safe-bottom));
+    min-height: 52px;
+    max-height: 52px;
+    padding: 4px 6px;
+    overflow: hidden;
+    contain: layout size;
   }
 
   .mobile-toolbar {
@@ -437,14 +408,12 @@ label {
   }
 
   body {
-    padding: 0 0 calc(52px + var(--safe-bottom));
+    padding: 0 0 52px;
   }
 
   header,
   .container > .card:not(#cameraCard),
   #cameraCard h2,
-  #cameraControls,
-  #poseRoiControls,
   #cameraCard .status-log,
   #cameraCard .row,
   #cameraCard #correctionBox,
@@ -459,7 +428,7 @@ label {
 
   #cameraCard {
     width: 100vw;
-    height: calc(100dvh - 52px - var(--safe-bottom));
+    height: calc(100svh - 52px);
     margin: 0;
     padding: 0;
     border: 0;
@@ -469,7 +438,7 @@ label {
   #cameraCard .stage-wrapper,
   #stage {
     width: 100vw;
-    height: calc(100dvh - 52px - var(--safe-bottom));
+    height: calc(100svh - 52px);
     max-width: none;
     max-height: none;
     aspect-ratio: auto;
@@ -479,7 +448,46 @@ label {
 
   #stage video,
   #stage canvas {
-    object-fit: cover;
+    object-fit: contain;
+  }
+
+  #landscapeSettingsBtn {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 50;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 4px;
+  }
+
+  #landscapeSettingsPanel {
+    position: fixed;
+    top: 56px;
+    left: 8px;
+    z-index: 49;
+    width: min(360px, calc(100vw - 16px));
+    max-height: calc(100svh - 116px);
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.96);
+  }
+
+  #landscapeSettingsPanel .interaction-tabs {
+    margin-bottom: 8px;
+  }
+
+  #landscapeSettingsPanel input,
+  #landscapeSettingsPanel select {
+    min-height: 36px;
+    padding: 6px 8px;
   }
 }
   
@@ -586,55 +594,57 @@ label {
     <div class="card" id="cameraCard">
       <h2>Kamera / Video</h2>
 
-      <div class="interaction-tabs hidden" id="interactionTabs">
-        <button class="active" data-interaction="ball">⚽ Ball wählen</button>
-        <button data-interaction="lines">↔️ Linien verschieben</button>
+      <button id="landscapeSettingsBtn" class="hidden" type="button" aria-label="Einstellungen">⚙️</button>
+      <div id="landscapeSettingsPanel">
+        <div class="interaction-tabs hidden" id="interactionTabs">
+          <button class="active" data-interaction="ball">⚽ Ball wählen</button>
+          <button data-interaction="lines">↔️ Linien verschieben</button>
+        </div>
+
+        <div id="cameraControls" style="margin-top:8px;">
+          <label for="cameraSelect">Kameraobjektiv</label>
+          <select id="cameraSelect"></select>
+          <div id="cameraZoomControl" class="hidden">
+            <label for="cameraZoom">Zoom (kleiner = weiter): <span id="cameraZoomValue"></span></label>
+            <input id="cameraZoom" type="range" />
+          </div>
+          <div class="small">„Ultraweitwinkel“ wird automatisch bevorzugt, falls das Handy es im Browser anbietet. Sonst hier das Objektiv wählen oder den weitesten unterstützten Bildwinkel einstellen.</div>
+        </div>
+
+        <div id="poseRoiControls" style="margin-top:8px;">
+          <label for="poseRoiTop">
+            KI-Ausschnitt oben: <span id="poseRoiTopValue">15%</span>
+          </label>
+          <input id="poseRoiTop" type="range" min="0" max="75" value="15" />
+
+          <label for="poseRoiBottom">
+            KI-Ausschnitt unten: <span id="poseRoiBottomValue">100%</span>
+          </label>
+          <input id="poseRoiBottom" type="range" min="25" max="100" value="100" />
+
+          <label for="poseRoiLeft">
+            KI-Ausschnitt links: <span id="poseRoiLeftValue">0%</span>
+          </label>
+          <input id="poseRoiLeft" type="range" min="0" max="90" value="0" />
+
+          <label for="poseRoiRight">
+            KI-Ausschnitt rechts: <span id="poseRoiRightValue">100%</span>
+          </label>
+          <input id="poseRoiRight" type="range" min="10" max="100" value="100" />
+
+          <div class="small">
+            Den Ausschnitt so einstellen, dass der gesamte Laufbereich der Person sichtbar bleibt.
+          </div>
+        </div>
       </div>
 
       <div class="stage-wrapper" id="stage">
         <video id="video" playsinline webkit-playsinline muted autoplay></video>
         <canvas id="overlay"></canvas>
         <div id="cameraAiStatus" class="camera-ai-status hidden">
-  KI wird geladen…
-      </div>
-              
-        </div><!-- Kamera-Bild hier schließen -->
-
-      <div id="cameraControls" style="margin-top:8px;">
-        <label for="cameraSelect">Kameraobjektiv</label>
-        <select id="cameraSelect"></select>
-        <div id="cameraZoomControl" class="hidden">
-          <label for="cameraZoom">Zoom (kleiner = weiter): <span id="cameraZoomValue"></span></label>
-          <input id="cameraZoom" type="range" />
+          KI wird geladen…
         </div>
-        <div class="small">„Ultraweitwinkel“ wird automatisch bevorzugt, falls das Handy es im Browser anbietet. Sonst hier das Objektiv wählen oder den weitesten unterstützten Bildwinkel einstellen.</div>
       </div>
-
-      <div id="poseRoiControls" style="margin-top:8px;">
-  <label for="poseRoiTop">
-    KI-Ausschnitt oben: <span id="poseRoiTopValue">15%</span>
-  </label>
-  <input id="poseRoiTop" type="range" min="0" max="75" value="15" />
-
-  <label for="poseRoiBottom">
-    KI-Ausschnitt unten: <span id="poseRoiBottomValue">100%</span>
-  </label>
-  <input id="poseRoiBottom" type="range" min="25" max="100" value="100" />
-
-  <label for="poseRoiLeft">
-    KI-Ausschnitt links: <span id="poseRoiLeftValue">0%</span>
-  </label>
-  <input id="poseRoiLeft" type="range" min="0" max="90" value="0" />
-
-  <label for="poseRoiRight">
-    KI-Ausschnitt rechts: <span id="poseRoiRightValue">100%</span>
-  </label>
-  <input id="poseRoiRight" type="range" min="10" max="100" value="100" />
-
-  <div class="small">
-    Den Ausschnitt so einstellen, dass der gesamte Laufbereich der Person sichtbar bleibt.
-  </div>
-</div>
       <div class="status-log" id="statusLog">Status: Initialisiere System…</div>
      
       <div class="row">
@@ -768,6 +778,9 @@ label {
     const mobileSaveBtn = $("mobileSaveBtn");
     const exportBtn = $("exportBtn");
     const clearStorageBtn = $("clearStorageBtn");
+    const landscapeSettingsBtn = $("landscapeSettingsBtn");
+    const landscapeSettingsPanel = $("landscapeSettingsPanel");
+    const landscapeMedia = window.matchMedia("(orientation: landscape) and (max-height: 500px) and (max-width: 900px)");
 
     const split5Display = $("split5Display");
     const split10Display = $("split10Display");
@@ -1058,7 +1071,7 @@ label {
   $("poseRoiControls").classList.toggle("hidden", !isPoseMode);
 
   ballControlRow.classList.toggle("hidden", !isDribbling);
-  interactionTabs.classList.add("hidden");
+  interactionTabs.classList.toggle("hidden", !isDribbling);
 interactionMode = "lines";
 }
 
@@ -2485,6 +2498,21 @@ lightingTabs.addEventListener("click", event => {
       }
     });
 
+    function updateLandscapeSettings() {
+      if (landscapeMedia.matches) {
+        landscapeSettingsBtn.classList.remove("hidden");
+        landscapeSettingsPanel.classList.add("hidden");
+      } else {
+        landscapeSettingsBtn.classList.add("hidden");
+        landscapeSettingsPanel.classList.remove("hidden");
+      }
+    }
+
+    landscapeSettingsBtn.addEventListener("click", () => {
+      landscapeSettingsPanel.classList.toggle("hidden");
+    });
+    landscapeMedia.addEventListener("change", updateLandscapeSettings);
+
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && currentSource === "camera" && !stream) {
         startCamera();
@@ -2494,6 +2522,7 @@ lightingTabs.addEventListener("click", event => {
     window.addEventListener("pagehide", stopCamera);
     window.addEventListener("resize", resizeCanvas);
 
+    updateLandscapeSettings();
     applyModeUI();
     refreshArmButtons();
     renderResults();
